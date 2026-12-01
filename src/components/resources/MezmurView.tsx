@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Play,
   Pause,
@@ -103,6 +103,21 @@ export const MezmurView: React.FC<{ onBackToHub?: () => void }> = () => {
 
   const currentTrack = filteredMezmurs[currentTrackIndex] || filteredMezmurs[0] || MOCK_MEZMURS[0];
 
+  const handleNextTrack = useCallback(() => {
+    if (filteredMezmurs.length === 0) return;
+    if (isShuffle) {
+      const randomIndex = Math.floor(Math.random() * filteredMezmurs.length);
+      setCurrentTrackIndex(randomIndex);
+      setActiveTrackId(filteredMezmurs[randomIndex].id);
+    } else {
+      const nextIndex = (currentTrackIndex + 1) % filteredMezmurs.length;
+      setCurrentTrackIndex(nextIndex);
+      setActiveTrackId(filteredMezmurs[nextIndex].id);
+    }
+    setTrackProgressSecs(0);
+    setIsPlaying(true);
+  }, [filteredMezmurs, isShuffle, currentTrackIndex, setActiveTrackId]);
+
   // Play audio ticker simulation
   useEffect(() => {
     if (isPlaying) {
@@ -122,7 +137,7 @@ export const MezmurView: React.FC<{ onBackToHub?: () => void }> = () => {
     return () => {
       if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
     };
-  }, [isPlaying, currentTrack, isRepeat]);
+  }, [isPlaying, currentTrack, isRepeat, handleNextTrack]);
 
   const handlePlayTrack = (track: MezmurItem, index: number) => {
     setCurrentTrackIndex(index);
@@ -138,21 +153,6 @@ export const MezmurView: React.FC<{ onBackToHub?: () => void }> = () => {
       setIsPlaying(true);
       setActiveTrackId(currentTrack.id);
     }
-  };
-
-  const handleNextTrack = () => {
-    if (filteredMezmurs.length === 0) return;
-    if (isShuffle) {
-      const randomIndex = Math.floor(Math.random() * filteredMezmurs.length);
-      setCurrentTrackIndex(randomIndex);
-      setActiveTrackId(filteredMezmurs[randomIndex].id);
-    } else {
-      const nextIndex = (currentTrackIndex + 1) % filteredMezmurs.length;
-      setCurrentTrackIndex(nextIndex);
-      setActiveTrackId(filteredMezmurs[nextIndex].id);
-    }
-    setTrackProgressSecs(0);
-    setIsPlaying(true);
   };
 
   const handlePrevTrack = () => {

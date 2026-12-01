@@ -14,11 +14,8 @@ export const AudioPlayerBar: React.FC = () => {
   const track = MOCK_ZEMA_TRACKS.find((t) => t.id === activeTrackId) || MOCK_ZEMA_TRACKS[0];
 
   useEffect(() => {
-    if (activeTrackId) {
-      setIsPlaying(true);
-      if (audioRef.current) {
-        audioRef.current.play().catch(() => {});
-      }
+    if (activeTrackId && audioRef.current) {
+      audioRef.current.play().catch(() => {});
     }
   }, [activeTrackId]);
 
@@ -28,10 +25,11 @@ export const AudioPlayerBar: React.FC = () => {
     if (!audioRef.current) return;
     if (isPlaying) {
       audioRef.current.pause();
+      setIsPlaying(false);
     } else {
-      audioRef.current.play();
+      audioRef.current.play().catch(() => {});
+      setIsPlaying(true);
     }
-    setIsPlaying(!isPlaying);
   };
 
   const handleTimeUpdate = () => {
@@ -48,6 +46,8 @@ export const AudioPlayerBar: React.FC = () => {
         ref={audioRef}
         src={track.audioUrl}
         onTimeUpdate={handleTimeUpdate}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
       />
 

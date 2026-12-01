@@ -46,6 +46,10 @@ export interface SacramentalTier {
   color: string;
   border: string;
   badge: string;
+  geezNumeral?: string;
+  insigniaEn?: string;
+  insigniaAm?: string;
+  scripturalBasis?: string;
 }
 
 export interface MonasticFunctionalTitle {
@@ -68,11 +72,15 @@ export const SACRAMENTAL_HIERARCHY: SacramentalTier[] = [
     titleAm: 'ርዕሰ ሊቃነ ጳጳሳት',
     canonicalRoleEn: 'Supreme spiritual head of the Church, Archbishop of Axum, Ichege of the See of St. Tekle Haymanot, and Chairman of the Holy Synod.',
     canonicalRoleAm: 'የኢትዮጵያ ኦርቶዶክስ ተዋሕዶ ቤተ ክርስቲያን የበላይ መንፈሳዊ መሪ፣ የቅዱስ ሲኖዶስ ሰብሳቢ፣ የዘመነ አክሱም ሊቀ ጳጳስ እና የእጨጌ እጨጌነት ማዕረግ ያዢ።',
-    sacramentalScopeEn: 'Holds full sacramental and administrative supreme jurisdiction over the global Church.',
-    sacramentalScopeAm: 'በመላው ዓለም በሚገኙ አብያተ ክርስቲያናት ላይ ሙሉ መንፈሳዊና አስተዳደራዊ የበላይነት አላቸው።',
+    sacramentalScopeEn: 'Holds supreme sacramental and administrative jurisdiction over the worldwide Church; leads episcopal ordinations and consecrates Holy Myron.',
+    sacramentalScopeAm: 'በዓለም አቀፍ ደረጃ በሁሉም አህጉረ ስብከት ላይ የበላይ መንፈሳዊና አስተዳደራዊ ሥልጣን አላቸው፤ ቅዱስ ሜሮን ያፈላሉ፤ ኤጲስ ቆጶሳትን በቅዱስ ሲኖዶስ ይሾማሉ።',
     color: 'bg-[#0B3B2B] text-[#E5C158]',
     border: 'border-[#0B3B2B]/30',
-    badge: 'Supreme Head'
+    badge: 'Supreme Head',
+    geezNumeral: '፩',
+    insigniaEn: 'Patriarchal Crown, Golden Hand Cross, Pastoral Staff (Asko)',
+    insigniaAm: 'የፓትርያርክ ዘውድ፣ የወርቅ የእጅ መስቀል፣ ዘንገ መንግሥት (አስኮ)',
+    scripturalBasis: '1 Peter 5:1–4 · Matthew 16:18–19'
   },
   {
     id: 'archbishop',
@@ -81,13 +89,17 @@ export const SACRAMENTAL_HIERARCHY: SacramentalTier[] = [
     rankKey: 'ARCHBISHOP',
     titleEn: 'Archbishop / Metropolitan',
     titleAm: 'ሊቀ ጳጳስ',
-    canonicalRoleEn: 'Senior hierarch presiding over a major diocese, province, or international see. Full member of the Holy Synod.',
-    canonicalRoleAm: 'ትልቅ ሀገረ ስብከትን፣ ክፍለ ሀገርን ወይም ዓለም አቀፍ አህጉረ ስብከትን የሚመሩ የቅዱስ ሲኖዶስ አባል የሆኑ ከፍተኛ አባት።',
-    sacramentalScopeEn: 'Consecrates priests, deacons, churches, and holy altars (Tabots). Leads episcopal ordinations with the Synod.',
-    sacramentalScopeAm: 'ካህናትን፣ ዲያቆናትን ይሾማሉ፤ ታቦታትንና ቤተ መቅደሶችን ይባርካሉ ያከብራሉ።',
+    canonicalRoleEn: 'Senior hierarch presiding over a major archdiocese, province, or international see. Full member of the Holy Synod.',
+    canonicalRoleAm: 'ታላላቅ አህጉረ ስብከትንና ክፍላተ ዓለምን የሚመሩ፣ የቅዱስ ሲኖዶስ ቋሚ አባል የሆኑ ከፍተኛ አባት።',
+    sacramentalScopeEn: 'Consecrates priests, deacons, churches, and holy altars (Tabots); participates with the Synod in episcopal consecrations.',
+    sacramentalScopeAm: 'ካህናትንና ዲያቆናትን ይሾማሉ፤ ታቦታትንና አብያተ ክርስቲያናትን ያከብራሉ፤ በኤጲስ ቆጶሳት ሹመት ይሳተፋሉ።',
     color: 'bg-[#855B09] text-white',
     border: 'border-[#855B09]/30',
-    badge: 'Senior Hierarch'
+    badge: 'Metropolitan',
+    geezNumeral: '፪',
+    insigniaEn: 'Episcopal Crown, Engolpion (Pectoral Icon), Pastoral Staff',
+    insigniaAm: 'የኤጲስ ቆጶሳት ዘውድ፣ እንቆልጵዮን (የደረት አዶናይ)፣ የጵጵስና በትር',
+    scripturalBasis: 'Titus 1:5–9 · 1 Timothy 3:1–7'
   },
   {
     id: 'bishop',
@@ -96,13 +108,17 @@ export const SACRAMENTAL_HIERARCHY: SacramentalTier[] = [
     rankKey: 'BISHOP',
     titleEn: 'Bishop',
     titleAm: 'ጳጳስ',
-    canonicalRoleEn: 'Diocesan shepherd with full episcopal authority. Active member of the Holy Synod.',
-    canonicalRoleAm: 'በተሰጣቸው ሀገረ ስብከት ሙሉ የኤጲስ ቆጶስነት ሥልጣን ያላቸውና የቅዱስ ሲኖዶስ አባል የሆኑ እረኛ።',
-    sacramentalScopeEn: 'Oversees all clergy and parishes within their assigned diocese, shepherding the flock in apostolic tradition.',
-    sacramentalScopeAm: 'በሀገረ ስብከታቸው ሥር ያሉ ካህናት፣ ዲያቆናትና ምእመናንን በሐዋርያዊ ትውፊት ይመራሉ ያስተዳድራሉ።',
+    canonicalRoleEn: 'Diocesan shepherd with full episcopal authority over parishes, clergy, and spiritual life within their diocese. Full member of the Holy Synod.',
+    canonicalRoleAm: 'በተሰጣቸው ሀገረ ስብከት ሙሉ ሐዋርያዊ ሥልጣን ያላቸው፣ የቅዱስ ሲኖዶስ አባልና የአህጉረ ስብከት እረኛ።',
+    sacramentalScopeEn: 'Oversees and ordains all local clergy, blesses altars, and shepherds the diocesan flock in apostolic faith.',
+    sacramentalScopeAm: 'በሀገረ ስብከቱ ካህናትንና ዲያቆናትን ይሾማሉ፤ አብያተ ክርስቲያናትን ይባርካሉ፤ መንጋውን በእምነት ይጠብቃሉ።',
     color: 'bg-[#7D2E2E] text-white',
     border: 'border-[#7D2E2E]/30',
-    badge: 'Episcopal'
+    badge: 'Episcopal',
+    geezNumeral: '፫',
+    insigniaEn: 'Pectoral Cross, Episcopal Staff, Hand Cross',
+    insigniaAm: 'የደረት መስቀል፣ የጵጵስና በትር፣ የእጅ መስቀል',
+    scripturalBasis: 'Acts 20:28 · Philippians 1:1'
   },
 
   // Presbyterate (ክህነት / ቄስ)
@@ -113,13 +129,17 @@ export const SACRAMENTAL_HIERARCHY: SacramentalTier[] = [
     rankKey: 'ARCHPRIEST',
     titleEn: 'Archpriest / Hegumen',
     titleAm: 'ሊቀ ካህናት / ሄጉሜን',
-    canonicalRoleEn: 'Senior priest serving as regional vicar, monastic superior, or head of a major cathedral under the local bishop.',
+    canonicalRoleEn: 'Senior priest serving as regional dean, monastic superior, or head of a major cathedral under the diocesan bishop.',
     canonicalRoleAm: 'በሀገረ ስብከቱ ጳጳስ ሥር ሆኖ የአውራጃ ወይም የታላላቅ አድባራትና ገዳማት የበላይ ሆኖ የሚያገለግል ከፍተኛ ካህን።',
-    sacramentalScopeEn: 'Liturgical celebrant, spiritual confessor, supervisor of parish priests and diaconal teams.',
+    sacramentalScopeEn: 'Liturgical celebrant, spiritual confessor (Father of Confession), supervisor of parish priests and diaconal teams.',
     sacramentalScopeAm: 'ቅዳሴን ይመራሉ፤ በንስሐ አባትነትና በአጥቢያ ካህናት የበላይ አስተባባሪነት ያገለግላሉ።',
     color: 'bg-[#3D2612] text-[#F3E5C8]',
     border: 'border-[#3D2612]/30',
-    badge: 'Vicar / Dean'
+    badge: 'Dean / Vicar',
+    geezNumeral: '፬',
+    insigniaEn: 'Hand Cross, Priestly Vestments (Aksumas, Qemis)',
+    insigniaAm: 'የእጅ መስቀል፣ የክህነት አልባሳት (አክሱማስ፣ ቀሚስ)',
+    scripturalBasis: '1 Timothy 5:17'
   },
   {
     id: 'priest',
@@ -128,13 +148,17 @@ export const SACRAMENTAL_HIERARCHY: SacramentalTier[] = [
     rankKey: 'PRIEST',
     titleEn: 'Priest (Presbyter)',
     titleAm: 'ቄስ / ካህን',
-    canonicalRoleEn: 'Ordained minister empowered to celebrate Divine Liturgy (Qeddase) and administer Holy Sacraments.',
-    canonicalRoleAm: 'ቅዳሴን ለመቀደስና ምሥጢራተ ቤተ ክርስቲያንን ለመፈጸም የተሾመ አገልጋይ ካህን።',
-    sacramentalScopeEn: 'Administers Holy Communion, Baptism, Matrimony, Confession, and Holy Unction to parish members.',
-    sacramentalScopeAm: 'ምሥጢረ ጥምቀት፣ ምሥጢረ ቁርባን፣ ምሥጢረ ተክሊል፣ ንስሐ እና ቀንዲልን ይፈጽማሉ።',
+    canonicalRoleEn: 'Ordained minister empowered to celebrate the Divine Liturgy (Qeddase) and administer Holy Sacraments to the faithful.',
+    canonicalRoleAm: 'ቅዳሴን ለመቀደስና ምሥጢራተ ቤተ ክርስቲያንን ለምእመናን ለመፈጸም የተሾመ አገልጋይ ካህን።',
+    sacramentalScopeEn: 'Celebrates Divine Liturgy, administers Holy Communion, Baptism, Matrimony, Confession, and Holy Unction.',
+    sacramentalScopeAm: 'ምሥጢረ ጥምቀት፣ ምሥጢረ ቁርባን፣ ምሥጢረ ተክሊል፣ ንስሐ እና ቀንዲልን ይፈጽማሉ፤ ያስተምራሉ።',
     color: 'bg-[#19352D] text-[#FAF8F3]',
     border: 'border-[#19352D]/30',
-    badge: 'Presbyter'
+    badge: 'Presbyter',
+    geezNumeral: '፭',
+    insigniaEn: 'Priestly Vestments, Censer (Meqtet), Hand Cross',
+    insigniaAm: 'የቅዳሴ ካባ፣ የክህነት ጥምጥም፣ የእጅ መስቀልና ማዕጠንት',
+    scripturalBasis: 'James 5:14–15 · Hebrews 5:1–4'
   },
 
   // Diaconate (ዲያቆናት)
@@ -145,13 +169,17 @@ export const SACRAMENTAL_HIERARCHY: SacramentalTier[] = [
     rankKey: 'ARCHDEACON',
     titleEn: 'Archdeacon',
     titleAm: 'ሊቀ ዲያቆን',
-    canonicalRoleEn: 'Chief deacon overseeing diaconal assignments, sanctuary order, and administrative duties during solemn feasts.',
+    canonicalRoleEn: 'Chief deacon leading the diaconal order, coordinating sanctuary ministries and liturgical duties during major solemn feasts.',
     canonicalRoleAm: 'በታላላቅ በዓላትና አገልግሎቶች የዲያቆናትን ሥርዓትና አገልግሎት በበላይነት የሚመራ አለቃ።',
-    sacramentalScopeEn: 'Leads liturgical responses, incensing during major feasts, assists bishops in liturgical processions.',
+    sacramentalScopeEn: 'Leads liturgical litanies and incensing during solemn liturgies; coordinates diaconal service beside bishops.',
     sacramentalScopeAm: 'በቅዳሴ ጊዜ የዲያቆናትን አሰላለፍ ያስተባብራል፤ በታላላቅ ሥርዓታት ከጳጳሱ ጎን ያገለግላል።',
     color: 'bg-[#5C4515] text-white',
     border: 'border-[#5C4515]/30',
-    badge: 'Chief Deacon'
+    badge: 'Chief Deacon',
+    geezNumeral: '፮',
+    insigniaEn: 'Orarion (Stole), Liturgical Cross, Censer',
+    insigniaAm: 'ኦራሪዮን (የዲቁና ዝናር)፣ የመቅደስ መስቀል',
+    scripturalBasis: 'Acts 6:1–6'
   },
   {
     id: 'deacon',
@@ -160,13 +188,17 @@ export const SACRAMENTAL_HIERARCHY: SacramentalTier[] = [
     rankKey: 'DEACON',
     titleEn: 'Full Deacon',
     titleAm: 'ዲያቆን',
-    canonicalRoleEn: 'Ordained assistant to the priest during Divine Liturgy and church liturgical ceremonies.',
+    canonicalRoleEn: 'Ordained assistant to the priest during Divine Liturgy, scripture proclamations, and sacred ceremonies.',
     canonicalRoleAm: 'በመለኮታዊ ቅዳሴ እና በመንፈሳዊ አገልግሎቶች ካህኑን የሚያግዝ የተሾመ ዲያቆን።',
-    sacramentalScopeEn: 'Reads the Holy Gospel and epistles, chants petitions, handles sacred vessels, and helps distribute the Holy Blood.',
+    sacramentalScopeEn: 'Reads the Holy Gospel and epistles, chants liturgical petitions, handles sacred vessels, and assists with Holy Communion.',
     sacramentalScopeAm: 'ወንጌልንና መልእክታትን ያነባል፤ ጸሎተ ቅዳሴውን ያደርሳል፤ ቅዱስ ደሙን ያቀብላል።',
     color: 'bg-[#2A4736] text-white',
     border: 'border-[#2A4736]/30',
-    badge: 'Liturgical Order'
+    badge: 'Full Order',
+    geezNumeral: '፯',
+    insigniaEn: 'Deacon Alb (Qemis), Orarion worn over left shoulder',
+    insigniaAm: 'የዲቁና ቀሚስ፣ በትከሻ የሚታሰር ኦራሪዮን',
+    scripturalBasis: '1 Timothy 3:8–13'
   },
   {
     id: 'sub_deacon',
@@ -175,13 +207,17 @@ export const SACRAMENTAL_HIERARCHY: SacramentalTier[] = [
     rankKey: 'SUB_DEACON',
     titleEn: 'Sub-Deacon (Epideacon)',
     titleAm: 'ንፍቀ ዲያቆን',
-    canonicalRoleEn: 'Minor clerical order assisting full deacons and priests inside the Holy of Holies (Meqdes).',
+    canonicalRoleEn: 'Minor clerical order assisting full deacons and priests inside the Holy of Holies (Meqdes) and preparing the sanctuary.',
     canonicalRoleAm: 'በመቅደስ ውስጥ ካህናትንና ዲያቆናትን የሚያግዝ የመጀመሪያ ደረጃ ማዕረግ።',
-    sacramentalScopeEn: 'Prepares liturgical vestments, lights candles, assists during readings and church order.',
+    sacramentalScopeEn: 'Prepares liturgical vestments, lights sanctuary tapers, assists during readings and maintains altar order.',
     sacramentalScopeAm: 'መቅደሱን ያዘጋጃል፤ ጧፍ ያበራል፤ ንባባትንና ሥርዓተ አገልግሎቱን ይረዳል ያግዛል።',
     color: 'bg-[#4A5D4E] text-stone-100',
     border: 'border-[#4A5D4E]/30',
-    badge: 'Minor Order'
+    badge: 'Minor Order',
+    geezNumeral: '፰',
+    insigniaEn: 'White vestment, Orarion girded around the waist',
+    insigniaAm: 'ነጭ የንፍቀ ዲያቆን አልባሳት፣ በወገብ የታጠቀ ኦራሪዮን',
+    scripturalBasis: 'Apostolic Tradition VIII'
   },
 ];
 

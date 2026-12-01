@@ -16,9 +16,34 @@ import { HirarchyView } from './pages/HirarchyPage';
 
 import { AuthModal } from './components/modals/AuthModal';
 import { ParishAdminModal } from './components/modals/ParishAdminModal';
+import { ChurchPublicSite } from './components/find/ChurchPublicSite';
+import { getMainPortalUrl } from './utils/churchDomain';
 
 const AppContent: React.FC = () => {
-  const { activeView } = useLanguage();
+  const { activeView, setActiveView, activeChurchTenant, exitChurchPublicSite } = useLanguage();
+
+  if (activeChurchTenant) {
+    return (
+      <>
+        <ChurchPublicSite
+          church={activeChurchTenant.church}
+          mode={activeChurchTenant.mode}
+          onExitPreview={exitChurchPublicSite}
+          onDonateToChurch={() => {
+            if (activeChurchTenant.mode === 'subdomain') {
+              const portalUrl = getMainPortalUrl();
+              window.location.href = `${portalUrl}${portalUrl.includes('?') ? '&' : '?'}view=give/parishes`;
+            } else {
+              exitChurchPublicSite();
+              setActiveView('give/parishes');
+            }
+          }}
+        />
+        <AuthModal />
+        <ParishAdminModal />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: '#F8F6F0', color: '#2C1D07' }}>

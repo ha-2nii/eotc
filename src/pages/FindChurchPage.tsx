@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   MapContainer, TileLayer, Marker, Popup,
   useMap, Circle, Polyline,
@@ -10,6 +10,7 @@ import type { Church } from '../data/mockChurches';
 import { ServicesScheduleView } from '../components/find/ServicesScheduleView';
 import { EventsNearYouView } from '../components/find/EventsNearYouView';
 import { ChurchDetailView } from '../components/find/ChurchDetailView';
+import { getChurchSubdomainHost } from '../utils/churchDomain';
 import {
   MapPin, Search, ChevronRight, X,
   Loader2, Locate, Clock,
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react';
 
 /* ── Fix Leaflet icon paths (Vite bundler breaks defaults) ───── */
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
   iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
@@ -107,12 +108,19 @@ const POPULAR_LOCATIONS = [
 ];
 
 export const FindChurchView: React.FC = () => {
-  const { activeView, setActiveView } = useLanguage();
-  const [activeSection, setActiveSection] = useState<'map' | 'services' | 'events'>(() => {
-    if (activeView === 'find-a-church/services') return 'services';
-    if (activeView === 'find-a-church/events') return 'events';
+  const { activeView, setActiveView, openChurchPublicSite } = useLanguage();
+  const resolveSection = (view: string): 'map' | 'services' | 'events' => {
+    if (view === 'find-a-church/services') return 'services';
+    if (view === 'find-a-church/events') return 'events';
     return 'map';
-  });
+  };
+  const [activeSection, setActiveSection] = useState<'map' | 'services' | 'events'>(() => resolveSection(activeView));
+  const [prevActiveView, setPrevActiveView] = useState(activeView);
+
+  if (prevActiveView !== activeView) {
+    setPrevActiveView(activeView);
+    setActiveSection(resolveSection(activeView));
+  }
 
   /* helper: navigate to a sub-section and sync global activeView */
   const navigateTo = (section: 'map' | 'services' | 'events') => {
@@ -122,20 +130,14 @@ export const FindChurchView: React.FC = () => {
     else if (section === 'events') setActiveView('find-a-church/events');
   };
 
-  /* ── Sync activeSection when route changes from header ── */
-  useEffect(() => {
-    if (activeView === 'find-a-church/services') {
-      setActiveSection('services');
-    } else if (activeView === 'find-a-church/events') {
-      setActiveSection('events');
-    } else if (activeView === 'find-a-church/map' || activeView === 'find-a-church') {
-      setActiveSection('map');
-    }
-  }, [activeView]);
-
   /* ── Filter & Search States ── */
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState<'nearest' | 'name' | 'active'>('nearest');
+  const [sortBy, setSortBy] = useState<'nearest' | 'name'>('nearest');
+  const [countryFilter, setCountryFilter] = useState('ALL');
+  const [dioceseFilter, setDioceseFilter] = useState('ALL');
+  const [tabotFilter, setTabotFilter] = useState('ALL');
+  const [languageFilter, setLanguageFilter] = useState('ALL');
+  const [typeFilter, setTypeFilter] = useState('ALL');
   const [showAllChurchesFilter, setShowAllChurchesFilter] = useState(true);
 
   /* ── Modal & Detail Drawer ── */
@@ -155,16 +157,6 @@ export const FindChurchView: React.FC = () => {
   const [fitBounds, setFitBounds] = useState<{ user: [number, number]; nearest: [number, number] } | null>(null);
   const [singleFly, setSingleFly] = useState<{ pos: [number, number]; zoom: number } | null>(null);
   const [mapZoom, setMapZoom] = useState<number>(12);
-
-  /* ── Auto Check Permission on Mount ── */
-  useEffect(() => {
-    if (!navigator.geolocation) return;
-    if (navigator.permissions) {
-      navigator.permissions.query({ name: 'geolocation' }).then((result) => {
-        if (result.state === 'granted') runGPS();
-      });
-    }
-  }, []);
 
   /* ── Run GPS Core ── */
   const runGPS = useCallback(() => {
@@ -200,6 +192,16 @@ export const FindChurchView: React.FC = () => {
     );
   }, []);
 
+  /* ── Auto Check Permission on Mount ── */
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    if (navigator.permissions) {
+      navigator.permissions.query({ name: 'geolocation' }).then((result) => {
+        if (result.state === 'granted') runGPS();
+      });
+    }
+  }, [runGPS]);
+
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
       setLocError('Your browser does not support geolocation.');
@@ -208,14 +210,47 @@ export const FindChurchView: React.FC = () => {
     runGPS();
   };
 
+  /* ── Filter Options (Derived from Dataset) ── */
+  const filterOptions = useMemo(() => {
+    const countries = Array.from(new Set(MOCK_CHURCHES.map((c) => c.country))).sort();
+    const dioceses = Array.from(new Set(MOCK_CHURCHES.map((c) => c.diocese))).sort();
+    const tabots = Array.from(new Set(MOCK_CHURCHES.map((c) => c.tabotPatron.split('(')[0].trim()))).sort();
+    const languages = Array.from(new Set(MOCK_CHURCHES.flatMap((c) => c.languages))).sort();
+    return { countries, dioceses, tabots, languages };
+  }, []);
+
+  const hasActiveFilters =
+    countryFilter !== 'ALL' ||
+    dioceseFilter !== 'ALL' ||
+    tabotFilter !== 'ALL' ||
+    languageFilter !== 'ALL' ||
+    typeFilter !== 'ALL';
+
+  const resetFilters = () => {
+    setCountryFilter('ALL');
+    setDioceseFilter('ALL');
+    setTabotFilter('ALL');
+    setLanguageFilter('ALL');
+    setTypeFilter('ALL');
+    setSearchTerm('');
+  };
+
   /* ── Filtered and Sorted Church List ── */
   const filteredChurches = churches.filter((c) => {
+    if (countryFilter !== 'ALL' && c.country !== countryFilter) return false;
+    if (dioceseFilter !== 'ALL' && c.diocese !== dioceseFilter) return false;
+    if (tabotFilter !== 'ALL' && !c.tabotPatron.startsWith(tabotFilter)) return false;
+    if (languageFilter !== 'ALL' && !c.languages.includes(languageFilter)) return false;
+    if (typeFilter !== 'ALL' && c.churchType !== typeFilter) return false;
+
     const q = searchTerm.toLowerCase().trim();
     if (!q) return true;
     return (
       c.nameAmharic.toLowerCase().includes(q) || 
       c.nameEnglish.toLowerCase().includes(q) || 
       c.city.toLowerCase().includes(q) ||
+      c.country.toLowerCase().includes(q) ||
+      c.diocese.toLowerCase().includes(q) ||
       c.address.toLowerCase().includes(q) ||
       c.tabotPatron.toLowerCase().includes(q)
     );
@@ -241,6 +276,7 @@ export const FindChurchView: React.FC = () => {
       <ChurchDetailView
         church={selectedChurch}
         onBack={() => setSelectedChurch(null)}
+        onOpenPublicSite={openChurchPublicSite}
       />
     );
   }
@@ -439,6 +475,83 @@ export const FindChurchView: React.FC = () => {
           </div>
         )}
 
+        {/* ─── FILTER BAR (Country / Diocese / Tabot / Language / Type) ─── */}
+        <div className="mb-6 bg-white border border-[#E7DFD1] rounded-2xl p-3.5 shadow-2xs flex flex-wrap items-center gap-2.5 text-xs font-sans">
+          <span className="font-bold uppercase tracking-wider text-[10px] text-[#855B09] mr-1">
+            Filter Parishes:
+          </span>
+
+          <select
+            aria-label="Filter by country"
+            value={countryFilter}
+            onChange={(e) => setCountryFilter(e.target.value)}
+            className="bg-[#FAF7F2] border border-[#E2D8C7] rounded-xl px-3 py-1.5 text-xs font-medium text-[#2C1D07] focus:outline-none focus:border-[#C8A84B] cursor-pointer"
+          >
+            <option value="ALL">All Countries</option>
+            {filterOptions.countries.map((country) => (
+              <option key={country} value={country}>{country}</option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by diocese"
+            value={dioceseFilter}
+            onChange={(e) => setDioceseFilter(e.target.value)}
+            className="bg-[#FAF7F2] border border-[#E2D8C7] rounded-xl px-3 py-1.5 text-xs font-medium text-[#2C1D07] focus:outline-none focus:border-[#C8A84B] cursor-pointer"
+          >
+            <option value="ALL">All Dioceses</option>
+            {filterOptions.dioceses.map((diocese) => (
+              <option key={diocese} value={diocese}>{diocese}</option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by Tabot patron"
+            value={tabotFilter}
+            onChange={(e) => setTabotFilter(e.target.value)}
+            className="bg-[#FAF7F2] border border-[#E2D8C7] rounded-xl px-3 py-1.5 text-xs font-medium text-[#2C1D07] focus:outline-none focus:border-[#C8A84B] cursor-pointer"
+          >
+            <option value="ALL">All Tabot Patrons</option>
+            {filterOptions.tabots.map((tabot) => (
+              <option key={tabot} value={tabot}>{tabot}</option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by service language"
+            value={languageFilter}
+            onChange={(e) => setLanguageFilter(e.target.value)}
+            className="bg-[#FAF7F2] border border-[#E2D8C7] rounded-xl px-3 py-1.5 text-xs font-medium text-[#2C1D07] focus:outline-none focus:border-[#C8A84B] cursor-pointer"
+          >
+            <option value="ALL">All Languages</option>
+            {filterOptions.languages.map((lang) => (
+              <option key={lang} value={lang}>{lang}</option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by church type"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="bg-[#FAF7F2] border border-[#E2D8C7] rounded-xl px-3 py-1.5 text-xs font-medium text-[#2C1D07] focus:outline-none focus:border-[#C8A84B] cursor-pointer"
+          >
+            <option value="ALL">All Types</option>
+            <option value="Parish">Parish</option>
+            <option value="Mission">Mission</option>
+            <option value="Home Fellowship">Home Fellowship</option>
+          </select>
+
+          {(hasActiveFilters || searchTerm) && (
+            <button
+              onClick={resetFilters}
+              className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-[#855B09] hover:text-[#0B3B2B] px-2.5 py-1.5 rounded-lg hover:bg-[#FAF7F2] transition cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
+
         {/* ─── SECTION A: CHURCH MAP SPLIT VIEW ─── */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fadeIn">
             
@@ -456,7 +569,7 @@ export const FindChurchView: React.FC = () => {
                   <span>Sort by:</span>
                   <select
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as any)}
+                    onChange={(e) => setSortBy(e.target.value as 'nearest' | 'name')}
                     className="bg-transparent font-semibold text-[#1C1814] focus:outline-none cursor-pointer pr-1"
                   >
                     <option value="nearest">Nearest</option>
@@ -490,6 +603,9 @@ export const FindChurchView: React.FC = () => {
                           <div className="text-[11px] text-[#7A6B56] flex items-center gap-1 mt-0.5 truncate font-mono">
                             <MapPin className="w-3 h-3 text-[#855B09] shrink-0" />
                             <span>{church.address}, {church.city}</span>
+                          </div>
+                          <div className="text-[10px] text-[#0B3B2B]/80 font-mono mt-0.5 truncate">
+                            {getChurchSubdomainHost(church)}
                           </div>
                         </div>
                       </div>
@@ -712,9 +828,21 @@ export const FindChurchView: React.FC = () => {
                       <span>{church.address}, {church.city}, {church.country}</span>
                     </div>
                   </div>
-                  <span className="text-xs font-mono font-bold text-[#855B09] bg-[#FAF7F2] px-2.5 py-1 rounded-lg border border-[#E2D8C7]">
-                    {church.tabotPatron}
-                  </span>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <span className="text-xs font-mono font-bold text-[#855B09] bg-[#FAF7F2] px-2.5 py-1 rounded-lg border border-[#E2D8C7]">
+                      {church.tabotPatron}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowAllChurchesModal(false);
+                        openChurchPublicSite(church);
+                      }}
+                      className="text-[10px] font-mono text-[#0B3B2B] hover:text-[#855B09] hover:underline cursor-pointer"
+                    >
+                      {getChurchSubdomainHost(church)} →
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

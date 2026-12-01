@@ -125,7 +125,26 @@ export const ScriptureView: React.FC = () => {
   } = useLanguage();
 
   // Sub-section tab state
-  const [activeSection, setActiveSection] = useState<ScriptureSubSection>('hub');
+  const resolveScriptureSection = (view: string): ScriptureSubSection => {
+    if (view === 'scripture/bible') return 'bible';
+    if (
+      view === 'scripture/prayer' ||
+      view === 'scripture/prayers' ||
+      view === 'scripture/prayer-books'
+    ) {
+      return 'prayers';
+    }
+    if (view === 'scripture/liturgy' || view === 'scripture/liturgical-texts') {
+      return 'liturgy';
+    }
+    if (view === 'scripture/geez' || view === 'scripture/geez-learning') {
+      return 'geez';
+    }
+    return 'hub';
+  };
+
+  const [activeSection, setActiveSection] = useState<ScriptureSubSection>(() => resolveScriptureSection(activeView));
+  const [prevActiveView, setPrevActiveView] = useState(activeView);
 
   // Automated 3-second Single Page Flip State (1 page forward every 3s)
   const [activeManuscriptIndex, setActiveManuscriptIndex] = useState<number>(0);
@@ -283,30 +302,17 @@ export const ScriptureView: React.FC = () => {
   const [downloadToast, setDownloadToast] = useState<boolean>(false);
   const [userXp, setUserXp] = useState<number>(450);
 
-  // Synchronize route if clicked from header dropdown or internal links
+  if (prevActiveView !== activeView) {
+    setPrevActiveView(activeView);
+    const nextSection = resolveScriptureSection(activeView);
+    setActiveSection(nextSection);
+    if (nextSection === 'prayers') setPrayerViewMode('grid');
+    if (nextSection === 'liturgy') setLiturgyViewMode('categories');
+  }
+
+  // Scroll to top when returning to hub
   useEffect(() => {
-    if (activeView === 'scripture/bible') {
-      setActiveSection('bible');
-    } else if (
-      activeView === 'scripture/prayer' ||
-      activeView === 'scripture/prayers' ||
-      activeView === 'scripture/prayer-books'
-    ) {
-      setActiveSection('prayers');
-      setPrayerViewMode('grid');
-    } else if (
-      activeView === 'scripture/liturgy' ||
-      activeView === 'scripture/liturgical-texts'
-    ) {
-      setActiveSection('liturgy');
-      setLiturgyViewMode('categories');
-    } else if (
-      activeView === 'scripture/geez' ||
-      activeView === 'scripture/geez-learning'
-    ) {
-      setActiveSection('geez');
-    } else if (activeView === 'scripture') {
-      setActiveSection('hub');
+    if (activeView === 'scripture') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [activeView]);
@@ -368,7 +374,7 @@ export const ScriptureView: React.FC = () => {
   };
 
   // Ge'ez Audio Pronunciation Simulation
-  const playGeezAudioTone = (_text: string) => {
+  const playGeezAudioTone = () => {
     setActiveTrackId('zema-1');
   };
 

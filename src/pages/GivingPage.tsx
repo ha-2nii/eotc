@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import { useLanguage } from '../components/layout/LanguageContext';
 import {
   MOCK_CAMPAIGNS,
   MOCK_MONASTERIES,
   GENERAL_FUND_PILLARS,
-  TRANSPARENCY_STATS,
   MOCK_DONOR_HISTORY,
 } from '../data/mockGive';
 import { MOCK_CHURCHES } from '../data/mockChurches';
@@ -15,11 +14,13 @@ import {
   ShieldCheck, FileText, ArrowRight, Download,
   Search, Target,
   Clock, Copy, Check,
-  TrendingUp, BarChart3,
-  Building, BookOpen,
+  BarChart3,
+  Building,
   Mail, Phone, MapPin, Calendar,
   Info, Coins,
-  MessageSquare, Share2, Play, Pause, MoreVertical
+  MessageSquare, Share2, Play, MoreVertical,
+  ChevronRight, Send, MoreHorizontal, Users,
+  Flame, X, Link2
 } from 'lucide-react';
 
 export const GivingView: React.FC = () => {
@@ -27,29 +28,60 @@ export const GivingView: React.FC = () => {
 
   /* ── Active Giving Sub-section ── */
   type GiveSection = 'hub' | 'causes' | 'campaign_detail' | 'account';
-  const [currentSection, setCurrentSection] = useState<GiveSection>('hub');
-  const [selectedCampaignSlug, setSelectedCampaignSlug] = useState<string | null>(null);
-  const [donorTab, setDonorTab] = useState<'overview' | 'my_giving' | 'pledges' | 'campaigns' | 'impact' | 'documents' | 'settings'>('overview');
-  const [causesTab, setCausesTab] = useState<'campaigns' | 'monasteries' | 'parishes' | 'general'>('campaigns');
+  type CausesTab = 'campaigns' | 'monasteries' | 'parishes' | 'general';
 
-  /* ── Sync with activeView route from Header or URLs ── */
-  useEffect(() => {
-    if (activeView === 'give/account' || activeView === 'give/my-giving') {
-      setCurrentSection('account');
-    } else if (activeView.startsWith('give/campaigns/')) {
-      const slug = activeView.replace('give/campaigns/', '');
-      setSelectedCampaignSlug(slug);
-      setCurrentSection('campaign_detail');
-    } else if (activeView === 'give/causes' || activeView === 'give/campaigns' || activeView === 'give/monasteries' || activeView === 'give/parishes' || activeView === 'give/general') {
-      if (activeView === 'give/monasteries') setCausesTab('monasteries');
-      else if (activeView === 'give/parishes') setCausesTab('parishes');
-      else if (activeView === 'give/general') setCausesTab('general');
-      else setCausesTab('campaigns');
-      setCurrentSection('causes');
-    } else {
-      setCurrentSection('hub');
+  interface ReceiptData {
+    receiptNo: string;
+    date: string;
+    amount: number;
+    currency: 'ETB' | 'USD' | 'EUR' | 'GBP';
+    designation: string;
+    donorName: string;
+    paymentMethod: string;
+    frequency: 'one-time' | 'monthly' | 'annual';
+  }
+
+  const resolveGiveRoute = (view: string): { section: GiveSection; causesTab?: CausesTab; campaignSlug?: string } => {
+    if (view === 'give/account' || view === 'give/my-giving') {
+      return { section: 'account' };
     }
-  }, [activeView]);
+    if (view.startsWith('give/campaigns/')) {
+      return { section: 'campaign_detail', campaignSlug: view.replace('give/campaigns/', '') };
+    }
+    if (
+      view === 'give/causes' ||
+      view === 'give/campaigns' ||
+      view === 'give/monasteries' ||
+      view === 'give/parishes' ||
+      view === 'give/general'
+    ) {
+      const tab: CausesTab =
+        view === 'give/monasteries'
+          ? 'monasteries'
+          : view === 'give/parishes'
+          ? 'parishes'
+          : view === 'give/general'
+          ? 'general'
+          : 'campaigns';
+      return { section: 'causes', causesTab: tab };
+    }
+    return { section: 'hub' };
+  };
+
+  const initialGiveRoute = resolveGiveRoute(activeView);
+  const [currentSection, setCurrentSection] = useState<GiveSection>(initialGiveRoute.section);
+  const [selectedCampaignSlug, setSelectedCampaignSlug] = useState<string | null>(initialGiveRoute.campaignSlug || null);
+  const [donorTab, setDonorTab] = useState<'overview' | 'my_giving' | 'pledges' | 'campaigns' | 'impact' | 'documents' | 'settings'>('overview');
+  const [causesTab, setCausesTab] = useState<CausesTab>(initialGiveRoute.causesTab || 'campaigns');
+  const [prevActiveView, setPrevActiveView] = useState(activeView);
+
+  if (prevActiveView !== activeView) {
+    setPrevActiveView(activeView);
+    const next = resolveGiveRoute(activeView);
+    setCurrentSection(next.section);
+    if (next.campaignSlug) setSelectedCampaignSlug(next.campaignSlug);
+    if (next.causesTab) setCausesTab(next.causesTab);
+  }
 
   /* ── Donation Form Global State ── */
   const [selectedCurrency, setSelectedCurrency] = useState<'ETB' | 'USD' | 'EUR' | 'GBP'>('ETB');
@@ -63,18 +95,19 @@ export const GivingView: React.FC = () => {
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSuccessToast, setIsSuccessToast] = useState(false);
-  const [receiptData, setReceiptData] = useState<any>(null);
+  const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
 
   /* ── Search & Filter states ── */
   const [campaignSearch, setCampaignSearch] = useState('');
-  const [campaignCategory, setCampaignCategory] = useState<string>('For You');
   const [churchSearch, setChurchSearch] = useState('');
   const [churchDioceseFilter, setChurchDioceseFilter] = useState('ALL');
   const [copiedLink, setCopiedLink] = useState(false);
   const [shareToast, setShareToast] = useState<string | null>(null);
+  const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
+  const [previewVideoTitle, setPreviewVideoTitle] = useState<string>('');
 
   /* ── Share Campaign Helper ── */
-  const handleShare = (camp: (typeof MOCK_CAMPAIGNS)[0]) => {
+  const handleShare = (camp: { titleEnglish: string; titleAmharic: string; slug: string }) => {
     const url = `${window.location.origin}/#give/campaigns/${camp.slug}`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(url).then(() => {
@@ -89,6 +122,23 @@ export const GivingView: React.FC = () => {
       setTimeout(() => setShareToast(null), 3000);
     }
   };
+
+  /* ── Featured & Trending Causes for Giving Hub ── */
+  const [activeFeaturedIndex, setActiveFeaturedIndex] = useState(0);
+
+  const featuredCampaign = useMemo(() => {
+    return MOCK_CAMPAIGNS[activeFeaturedIndex % MOCK_CAMPAIGNS.length] || MOCK_CAMPAIGNS[0];
+  }, [activeFeaturedIndex]);
+
+  const trendingCauses = useMemo(() => {
+    return [
+      MOCK_CAMPAIGNS[1],
+      MOCK_CAMPAIGNS[2],
+      MOCK_CAMPAIGNS[3],
+      MOCK_CAMPAIGNS[4],
+      MOCK_CAMPAIGNS[7],
+    ].filter(Boolean);
+  }, []);
 
   /* ── Campaign detail helper ── */
   const currentCampaign = useMemo(() => {
@@ -194,408 +244,531 @@ This official receipt is eligible for charitable tax deduction.`;
 
   return (
     <div className="w-full animate-fadeIn">
-      {/* ══ 1. COMPACT HERO WITH CENTERED DESIGN ══ */}
+      {/* ══ GIVING HUB (PARCHMENT THEME MATCHING SCRIPTURE PAGE) ══ */}
       {currentSection === 'hub' && (
-        <section className="relative w-full py-20 sm:py-24 md:py-28 min-h-[460px] md:min-h-[500px] flex flex-col justify-center items-center text-center overflow-hidden bg-[#120B04] text-white px-4 sm:px-6 lg:px-8">
-          {/* Full-bleed Cathedral Background Image */}
-          <div className="absolute inset-0 z-0">
-            <img
-              src="/assets/images/give_hero_cathedral.jpg"
-              alt="Church of Our Lady Mary of Zion in Axum"
-              className="w-full h-full object-cover object-center scale-100"
-            />
-            {/* Cinematic Gradient Overlays */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/55 to-[#120B04]/95" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.6)_100%)]" />
-          </div>
-
-          {/* Centered Hero Content */}
-          <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center justify-center space-y-5 pt-8 pb-4">
-            {/* Prominent Centered Title */}
-            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-white uppercase tracking-normal sm:tracking-wide leading-tight font-geez drop-shadow-[0_8px_20px_rgba(0,0,0,0.85)]">
-              {language === 'am' ? (
-                <>
-                  የበረከትና <span className="text-[#F3CE65]">የምጽዋት</span> ማዕከል
-                </>
-              ) : language === 'ti' ? (
-                <>
-                  ናይ በረኸትን <span className="text-[#F3CE65]">ምጽዋትን</span> ማእከል
-                </>
-              ) : language === 'ge' ? (
-                <>
-                  ምጽዋተ <span className="text-[#F3CE65]">ቤተ ክርስቲያን</span> ቅድስት
-                </>
-              ) : (
-                <>
-                  GIVE TO THE <span className="text-[#F3CE65]">HOLY CHURCH</span>
-                </>
-              )}
-            </h1>
-
-            {/* Centered Subtitle & Scripture Quote (According to user language choice) */}
-            <div className="space-y-1.5 max-w-3xl">
-              <p className="text-base sm:text-xl md:text-2xl text-stone-100 font-medium leading-relaxed drop-shadow-md font-geez">
-                {language === 'am' && "“እያንዳንዱ እንደ ወደደ በልቡ ይስጥ፥ እግዚአብሔር በደስታ የሚሰጠውን ይወዳልና።”"}
-                {language === 'ti' && "“ነፍሲ ወከፍ ከምቲ ብልቡ ዝሓሰቦ ይሃብ፡ ኣምላኽ ብሓጎስ ዝህብ እዩ ዝፈቱ እሞ ብጓሂ ወይ ብግዲ ኣይኹን።”"}
-                {language === 'ge' && "“ለለአሐዱ በከመ ሐለየ በልቡ ይሀብ፤ እስመ እግዚአብሔር የኀሥሥ ዘይሁብ በፍሥሓ።”"}
-                {language === 'en' && "\"Each of you should give what you have decided in your heart to give, not reluctantly or under compulsion, for God loves a cheerful giver.\""}
-              </p>
-              <p className="text-xs sm:text-sm md:text-base text-[#F3CE65] font-semibold italic drop-shadow">
-                {language === 'am' && "— ፪ኛ ቆሮንቶስ ፱ ፡ ፯"}
-                {language === 'ti' && "— ፪ይ ቆሮንቶስ ፱ ፡ ፯"}
-                {language === 'ge' && "— ፪ኛ ቆሮንቶስ ፱ ፡ ፯"}
-                {language === 'en' && "— 2 Corinthians 9:7"}
-              </p>
-            </div>
-
-            {/* Action Buttons: Centered Pill Style */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
-              <button
-                onClick={() => {
-                  setCurrentSection('causes');
-                  setCausesTab('campaigns');
-                }}
-                className="px-10 py-3.5 rounded-full bg-gradient-to-r from-[#D4AF37] via-[#F3CE65] to-[#C8A84B] hover:from-[#F3CE65] hover:to-[#D4AF37] text-[#1A2C1C] text-sm sm:text-base font-extrabold shadow-2xl hover:shadow-[0_0_35px_rgba(243,206,101,0.65)] hover:scale-105 active:scale-95 transition-all cursor-pointer tracking-wide flex items-center gap-2.5"
-              >
-                <Heart className="w-5 h-5 fill-current" />
-                <span>
-                  {language === 'am' ? 'አሁኑኑ ይስጡ (Give Now)' :
-                   language === 'ti' ? 'ሕጂ ሃቡ (Give Now)' :
-                   language === 'ge' ? 'ሀቡ ይእዜ (Give Now)' :
-                   'Give Now'}
-                </span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setCurrentSection('causes');
-                  setCausesTab('campaigns');
-                }}
-                className="px-8 py-3.5 rounded-full bg-black/40 hover:bg-black/70 text-white border border-white/30 hover:border-[#F3CE65] text-sm sm:text-base font-bold backdrop-blur-md hover:scale-105 active:scale-95 transition-all cursor-pointer flex items-center gap-2"
-              >
-                <span>
-                  {language === 'am' ? 'ዘመቻዎችን ይመልከቱ' :
-                   language === 'ti' ? 'ዘመቻታት ርኣዩ' :
-                   language === 'ge' ? 'ዘመቻታት ርኣዩ' :
-                   'Explore Campaigns'}
-                </span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ══ 2. SUCCESS RECEIPT BANNER ══ */}
-      {isSuccessToast && receiptData && (
-        <div className="container mx-auto px-4 pt-6 max-w-7xl">
-          <div className="bg-gradient-to-r from-[#1A2C1C] to-[#2C1D07] text-white p-6 rounded-3xl border-2 border-[#C8A84B] shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6 animate-scaleUp">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#C8A84B] text-[#1A2C1C] flex items-center justify-center font-bold shrink-0 shadow-lg">
-                <CheckCircle className="w-8 h-8" />
-              </div>
-              <div>
-                <div className="text-[10px] font-black uppercase tracking-wider text-[#C8A84B]">
-                  CONTRIBUTION SUCCESSFUL • በረከቱ ይድረስዎ
-                </div>
-                <h3 className="text-xl font-bold text-white font-geez">
-                  Thank You, {receiptData.donorName}!
-                </h3>
-                <p className="text-xs text-stone-300">
-                  Receipt #{receiptData.receiptNo} • {receiptData.currency} {receiptData.amount.toLocaleString()} for {receiptData.designation}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 w-full md:w-auto">
-              <button
-                onClick={handleDownloadReceipt}
-                className="flex-1 md:flex-none btn-gold px-4 py-2.5 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download Tax Receipt</span>
-              </button>
-              <button
-                onClick={() => setIsSuccessToast(false)}
-                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer"
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ══ 3. GIVING HUB (FEATURED URGENT CAMPAIGN & AUDITED CHURCH IMPACT OVERVIEW) ══ */}
-      {currentSection === 'hub' && (
-        <div className="container mx-auto px-4 py-10 space-y-10 max-w-7xl animate-fadeIn">
-          {/* Quick Giving Designation 4 Large Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                id: 'campaigns',
-                titleEn: 'Active Campaigns',
-                titleAm: 'ልዩ የልማት ዘመቻዎች',
-                descEn: 'Lalibela restoration, manuscript digitization, and emergency famine relief.',
-                icon: Target,
-                stat: `${MOCK_CAMPAIGNS.length} Active Campaigns`,
-                color: 'from-[#FFF8E7] to-white',
-                border: '#C8A84B',
-              },
-              {
-                id: 'monasteries',
-                titleEn: 'Adopt a Monastery',
-                titleAm: 'ገዳማትን ይደግፉ',
-                descEn: 'Monthly sustenance for 42 ancient cliffside and wilderness hermits.',
-                icon: Landmark,
-                stat: '42 Historic Monasteries',
-                color: 'from-white to-[#FAF8F3]',
-                border: '#E6DFD1',
-              },
-              {
-                id: 'parishes',
-                titleEn: 'Give to a Parish',
-                titleAm: 'ለደብርዎ ዐሥራትና መዋጮ',
-                descEn: 'Direct tithe (Asrat) and Sunday offerings to any registered local church.',
-                icon: ChurchIcon,
-                stat: `${MOCK_CHURCHES.length}+ Parishes Worldwide`,
-                color: 'from-white to-[#FAF8F3]',
-                border: '#E6DFD1',
-              },
-              {
-                id: 'general',
-                titleEn: 'General Church Fund',
-                titleAm: 'የመንበረ ፓትርያርክ ፈንድ',
-                descEn: 'Holy Synod theological education, clergy pensions, and global missions.',
-                icon: Building,
-                stat: '5 Central Strategic Pillars',
-                color: 'from-white to-[#FAF8F3]',
-                border: '#E6DFD1',
-              },
-            ].map((card) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={card.id}
-                  onClick={() => {
-                    setCurrentSection('causes');
-                    setCausesTab(card.id as any);
-                  }}
-                  className={`p-6 rounded-3xl border-2 transition-all cursor-pointer space-y-4 bg-gradient-to-br ${card.color} border-[#E6DFD1] hover:border-[#C8A84B] shadow-sm hover:shadow-xl group flex flex-col justify-between`}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="w-12 h-12 rounded-2xl bg-[#FFF8E7] text-[#855B09] border border-[#E6DFD1] flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <span className="badge-gold text-[9px]">{card.stat}</span>
+        <div className="w-full min-h-screen bg-[#FAF8F3] text-[#2C1D07] pt-[68px] sm:pt-[76px] pb-10 sm:pb-12">
+          {/* Success Receipt Banner (If Donated) */}
+          {isSuccessToast && receiptData && (
+            <div className="w-full px-3 sm:px-4 md:px-6 mb-4 animate-fadeIn">
+              <div className="bg-gradient-to-r from-[#1A2C1C] to-[#2C1D07] text-white p-4 sm:p-5 rounded-2xl border-2 border-[#C8A84B] shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 animate-scaleUp">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-xl bg-[#C8A84B] text-[#1A2C1C] flex items-center justify-center font-bold shrink-0 shadow-lg">
+                    <CheckCircle className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-wider text-[#F3CE65]">
+                      CONTRIBUTION SUCCESSFUL • በረከቱ ይድረስዎ
                     </div>
-
-                    <div>
-                      <h3 className="text-lg font-bold text-[#2C1D07] font-geez group-hover:text-[#855B09] transition-colors">
-                        {language === 'am' ? card.titleAm : card.titleEn}
-                      </h3>
-                      <p className="text-xs font-medium text-[#855B09]">{language === 'am' ? card.titleEn : card.titleAm}</p>
-                    </div>
-
-                    <p className="text-xs text-[#6B7280] leading-relaxed">
-                      {card.descEn}
+                    <h3 className="text-lg font-bold text-white font-geez">
+                      Thank You, {receiptData.donorName}!
+                    </h3>
+                    <p className="text-xs text-stone-300">
+                      Receipt #{receiptData.receiptNo} • {receiptData.currency} {receiptData.amount.toLocaleString()} for {receiptData.designation}
                     </p>
                   </div>
+                </div>
 
-                  <div className="pt-3 border-t border-[#E6DFD1] flex items-center justify-between text-xs font-bold text-[#855B09]">
-                    <span>Explore & Give</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <div className="flex items-center gap-2.5 w-full md:w-auto">
+                  <button
+                    onClick={handleDownloadReceipt}
+                    className="flex-1 md:flex-none btn-gold px-4 py-2 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download Tax Receipt</span>
+                  </button>
+                  <button
+                    onClick={() => setIsSuccessToast(false)}
+                    className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 1. FEATURED CAUSE BILLBOARD (HERO - FULL WIDTH) */}
+          <div className="relative w-full bg-[#120B04] shadow-xl min-h-[360px] sm:min-h-[400px] md:min-h-[440px] flex flex-col justify-end overflow-hidden border-b border-[#E6DFD1]/30">
+            {/* Background Lalibela Image */}
+            <img
+              src={featuredCampaign.image || '/assets/images/lalibela_hero_cinematic.jpg'}
+              alt={featuredCampaign.titleEnglish}
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+
+            {/* Cinematic Vignette & Readability Gradient Overlays */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-black/20" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/40 to-transparent" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.45)_100%)]" />
+
+            {/* Center Circular Play Button */}
+            <button
+              onClick={() => {
+                setPreviewVideoUrl(featuredCampaign.videoUrl || 'https://assets.mixkit.co/videos/preview/mixkit-candles-in-a-church-in-the-dark-42410-large.mp4');
+                setPreviewVideoTitle(featuredCampaign.titleEnglish);
+              }}
+              className="absolute inset-0 m-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:scale-110 hover:bg-black/80 transition-all duration-300 cursor-pointer shadow-2xl z-20"
+              title="Play Featured Video"
+            >
+              <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-white translate-x-0.5" />
+            </button>
+
+            {/* Next Slide Arrow Button on Right */}
+            <button
+              onClick={() => setActiveFeaturedIndex((prev) => (prev + 1) % MOCK_CAMPAIGNS.length)}
+              className="absolute right-4 sm:right-6 md:right-8 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center text-stone-200 hover:text-white hover:scale-110 transition-all cursor-pointer shadow-lg z-20"
+              title="Next Cause"
+            >
+              <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
+            </button>
+
+            {/* Bottom Center Pagination Dots */}
+            <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
+              {[0, 1, 2, 3].map((dotIdx) => (
+                <button
+                  key={dotIdx}
+                  onClick={() => setActiveFeaturedIndex(dotIdx)}
+                  className={`transition-all duration-300 cursor-pointer ${
+                    activeFeaturedIndex % 4 === dotIdx
+                      ? 'w-4 h-1.5 rounded-full bg-[#E5C158]'
+                      : 'w-1.5 h-1.5 rounded-full bg-white/40 hover:bg-white/70'
+                  }`}
+                  title={`Slide ${dotIdx + 1}`}
+                />
+              ))}
+            </div>
+
+            {/* Content Overlay - Minimal side padding */}
+            <div className="relative z-10 w-full px-3 sm:px-4 md:px-6 py-6 sm:py-8 md:py-10">
+              <div className="max-w-xl space-y-2">
+                {/* Gold Featured Badge */}
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#2A2111]/85 border border-[#855B09]/80 text-[#F3CE65] text-[10px] font-black uppercase tracking-wider backdrop-blur-md">
+                  <Sparkles className="w-3 h-3 text-[#F3CE65]" />
+                  <span>FEATURED CAUSE</span>
+                </div>
+
+                {/* Hero Title */}
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white font-serif leading-[1.12] tracking-tight drop-shadow-lg">
+                  {featuredCampaign.titleEnglish}
+                </h1>
+
+                {/* Subtitle */}
+                <p className="text-stone-300 text-xs sm:text-sm leading-relaxed drop-shadow line-clamp-2">
+                  {featuredCampaign.description}
+                </p>
+
+                {/* Financial Stats & Progress */}
+                <div className="space-y-1 pt-0.5">
+                  <div className="flex items-baseline gap-2 text-white">
+                    <span className="font-extrabold text-sm sm:text-base">
+                      ETB {featuredCampaign.raisedAmountETB.toLocaleString()}
+                    </span>
+                    <span className="text-stone-400 text-xs">raised</span>
+                  </div>
+
+                  {/* Progress Bar with Percentage */}
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex-1 max-w-md bg-stone-800/80 h-1.5 rounded-full overflow-hidden border border-white/10">
+                      <div
+                        className="bg-gradient-to-r from-[#B38038] to-[#F3CE65] h-full rounded-full transition-all duration-1000"
+                        style={{
+                          width: `${Math.round(
+                            (featuredCampaign.raisedAmountETB / featuredCampaign.targetAmountETB) * 100
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <span className="text-stone-300 text-xs font-bold">
+                      {Math.round(
+                        (featuredCampaign.raisedAmountETB / featuredCampaign.targetAmountETB) * 100
+                      )}%
+                    </span>
+                  </div>
+
+                  <div className="text-stone-400 text-[11px]">
+                    of ETB {featuredCampaign.targetAmountETB.toLocaleString()} goal
                   </div>
                 </div>
-              );
-            })}
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    onClick={() => openDonationModal(featuredCampaign.titleEnglish, 2500)}
+                    className="px-5 py-2.5 rounded-full bg-[#B38038] hover:bg-[#C89243] text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xl hover:shadow-[0_0_20px_rgba(179,128,56,0.6)] hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Heart className="w-3.5 h-3.5 fill-white" />
+                    <span>Donate Now</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleShare(featuredCampaign)}
+                    className="px-4 py-2.5 rounded-full bg-black/45 hover:bg-black/70 border border-white/35 hover:border-white/70 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 backdrop-blur-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Share Cause</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Featured Urgent Campaign Spotlight */}
-          <div className="bg-white rounded-3xl border border-[#E6DFD1] shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] items-center">
-            <div className="p-8 md:p-10 space-y-6">
-              <div className="flex items-center gap-2">
-                <span className="bg-red-100 text-red-800 text-[10px] font-black uppercase px-3 py-1 rounded-full border border-red-200 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-red-600" />
-                  FEATURED URGENT CAMPAIGN
-                </span>
-                <span className="text-xs text-[#6B7280] font-mono">
-                  ⏳ {MOCK_CAMPAIGNS[0].daysRemaining} Days Left
-                </span>
-              </div>
+          {/* ══ Full Width Sections (Trending Causes, Value Props, Share) with Minimal Padding ══ */}
+          <div className="w-full px-3 sm:px-4 md:px-6 space-y-5 sm:space-y-6 pt-5 sm:pt-6 animate-fadeIn">
 
-              <div className="space-y-2">
-                <h3 className="text-2xl sm:text-3xl font-black text-[#2C1D07] font-geez">
-                  {MOCK_CAMPAIGNS[0].titleAmharic}
-                </h3>
-                <p className="text-sm text-[#855B09] font-bold">{MOCK_CAMPAIGNS[0].titleEnglish}</p>
-                <p className="text-xs sm:text-sm text-[#4A3B22] leading-relaxed">
-                  {MOCK_CAMPAIGNS[0].description}
-                </p>
-              </div>
-
-              {/* Progress Bar */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-xs font-bold">
-                  <span className="text-[#855B09] font-mono text-sm">
-                    ETB {MOCK_CAMPAIGNS[0].raisedAmountETB.toLocaleString()} raised
+            {/* ── Explore Causes & Initiatives (Header, Search & Tabs) ── */}
+            <div className="space-y-4 pt-1">
+              {/* Header Title & Search Row */}
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#855B09]">
+                    {language === 'am' ? 'የቅድስት ቤተ ክርስቲያን ተልዕኮ' : 'FAITHFUL STEWARDSHIP'}
                   </span>
-                  <span className="text-[#6B7280]">
-                    Target: ETB {MOCK_CAMPAIGNS[0].targetAmountETB.toLocaleString()}
-                  </span>
+                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#2C1D07] font-serif mt-1">
+                    {language === 'am' ? 'የበረከትና የልገሳ ማዕከል' : 'Explore Causes & Initiatives'}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#6B7280] mt-1.5 max-w-2xl leading-relaxed">
+                    {language === 'am'
+                      ? 'የቅድስት ቤተ ክርስቲያንን ተልዕኮ ይደግፉ፤ ገዳማትን፣ አጥቢያዎችንና ወቅታዊ የልማት ፕሮጀክቶችን ያግዙ።'
+                      : 'Support Holy Synod sanctioned causes across active relief campaigns, ancient monastery sustenance, parish projects, and general mission funds.'}
+                  </p>
                 </div>
-                <div className="w-full bg-[#FAF8F3] h-3.5 rounded-full overflow-hidden border border-[#E6DFD1]">
-                  <div
-                    className="bg-gradient-to-r from-[#D4AF37] to-[#C8A84B] h-full rounded-full transition-all duration-1000"
-                    style={{ width: `${Math.round((MOCK_CAMPAIGNS[0].raisedAmountETB / MOCK_CAMPAIGNS[0].targetAmountETB) * 100)}%` }}
+
+                <div className="relative w-full md:w-80 shrink-0">
+                  <Search className="w-4 h-4 text-[#855B09] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder={language === 'am' ? 'ዘመቻዎችን፣ ገዳማትን ይፈልጉ...' : 'Search campaigns, monasteries...'}
+                    value={campaignSearch}
+                    onChange={(e) => setCampaignSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        setCurrentSection('causes');
+                      }
+                    }}
+                    className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-[#E6DFD1] text-xs focus:outline-none focus:border-[#C8A84B] bg-white shadow-sm"
                   />
                 </div>
-                <div className="flex justify-between text-[11px] text-[#6B7280]">
-                  <span>{Math.round((MOCK_CAMPAIGNS[0].raisedAmountETB / MOCK_CAMPAIGNS[0].targetAmountETB) * 100)}% Funded</span>
-                  <span>{MOCK_CAMPAIGNS[0].donorsCount.toLocaleString()} Devout Donors</span>
-                </div>
               </div>
 
-              <div className="flex flex-wrap gap-3 pt-2">
-                <button
-                  onClick={() => openDonationModal(MOCK_CAMPAIGNS[0].titleEnglish, 2500)}
-                  className="btn-gold px-6 py-3 text-xs font-bold flex items-center gap-2 shadow-md cursor-pointer"
-                >
-                  <Heart className="w-4 h-4 fill-current" />
-                  <span>Donate to This Campaign</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setSelectedCampaignSlug(MOCK_CAMPAIGNS[0].slug);
-                    setCurrentSection('campaign_detail');
-                  }}
-                  className="px-6 py-3 rounded-2xl bg-[#FAF8F3] border border-[#E6DFD1] hover:border-[#C8A84B] text-[#2C1D07] text-xs font-bold transition-all cursor-pointer"
-                >
-                  View Full Project Details →
-                </button>
-              </div>
-            </div>
-
-            <div className="h-full min-h-[320px] relative overflow-hidden">
-              <img
-                src={MOCK_CAMPAIGNS[0].image}
-                alt={MOCK_CAMPAIGNS[0].titleEnglish}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-              <div className="absolute bottom-6 left-6 right-6 text-white text-xs font-geez">
-                📍 {MOCK_CAMPAIGNS[0].organizer}
-              </div>
-            </div>
-          </div>
-
-          {/* Audited Church Impact Overview & Live Transparency Ticker */}
-          <div className="bg-[#FAF8F3] p-8 rounded-3xl border border-[#E6DFD1] space-y-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <span className="badge-gold text-[10px] uppercase font-bold">STEWARDSHIP IMPACT 2026</span>
-                <h3 className="text-xl font-black text-[#2C1D07] font-serif">Audited Church Impact Overview</h3>
-              </div>
-              <div className="bg-[#FFF8E7] px-4 py-2 rounded-2xl border border-[#E6DFD1] text-xs font-bold text-[#855B09] shrink-0">
-                Audit Firm: {TRANSPARENCY_STATS.auditFirm}
+              {/* Horizontal Causes Tabs */}
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                {([
+                  { id: 'campaigns',   labelEn: 'Active Campaigns',    labelAm: 'ወቅታዊ ዘመቻዎች',  icon: Target,     count: `${MOCK_CAMPAIGNS.length}` },
+                  { id: 'monasteries', labelEn: 'Adopt a Monastery',   labelAm: 'ገዳማትን ይደግፉ',   icon: Landmark,   count: `${MOCK_MONASTERIES.length}` },
+                  { id: 'parishes',    labelEn: 'Give to a Parish',    labelAm: 'አጥቢያ አብያተ ክርስቲያናት', icon: ChurchIcon, count: `${MOCK_CHURCHES.length}+` },
+                  { id: 'general',     labelEn: 'General Church Fund', labelAm: 'አጠቃላይ ፈንድ', icon: Building,   count: '5 Pillars' },
+                ] as const).map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = causesTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => {
+                        setCausesTab(tab.id);
+                      }}
+                      className={`flex items-center gap-2.5 px-4 sm:px-5 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                        isActive
+                          ? 'bg-[#06382D] text-white shadow-md border border-[#06382D]'
+                          : 'bg-white text-stone-600 hover:bg-stone-50 border border-[#E6DFD1]'
+                      }`}
+                    >
+                      <Icon className={`w-4 h-4 ${isActive ? 'text-[#E5C158]' : 'text-stone-400'}`} />
+                      <span>{language === 'am' ? tab.labelAm : tab.labelEn}</span>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
+                        isActive ? 'bg-white/20 text-[#E5C158]' : 'bg-stone-100 text-stone-500'
+                      }`}>{tab.count}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {[
-                { label: 'Total Raised This Year', val: `ETB ${(TRANSPARENCY_STATS.totalRaisedYearETB / 1000000).toFixed(1)}M`, icon: TrendingUp },
-                { label: 'Churches Subsidized', val: `${TRANSPARENCY_STATS.churchesSupported} Parishes`, icon: ChurchIcon },
-                { label: 'Monasteries Sustained', val: `${TRANSPARENCY_STATS.monasteriesAdopted} Monasteries`, icon: Landmark },
-                { label: 'Scholarships Granted', val: `${TRANSPARENCY_STATS.scholarshipsGranted} Students`, icon: BookOpen },
-              ].map((st, i) => {
-                const Icon = st.icon;
-                return (
-                  <div key={i} className="bg-white p-5 rounded-2xl border border-[#E6DFD1] space-y-2 text-center">
-                    <Icon className="w-5 h-5 text-[#855B09] mx-auto" />
-                    <div className="text-xl font-black text-[#2C1D07] font-mono">{st.val}</div>
-                    <div className="text-[10px] font-bold text-[#6B7280] uppercase tracking-wider">{st.label}</div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ── Financial Transparency & Audited Reports ──────────────────── */}
-          <div id="give-transparency" className="space-y-6">
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E6DFD1] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <span className="badge-gold text-[10px] uppercase font-bold">FISCAL INTEGRITY & AUDIT OVERSIGHT</span>
-                <h2 className="text-2xl sm:text-3xl font-black text-[#2C1D07] font-serif flex items-center gap-3">
-                  <BarChart3 className="w-7 h-7 text-[#855B09]" />
-                  <span>{language === 'am' ? 'የፋይናንስ ግልጽነትና የኦዲት ሪፖርቶች' : 'Financial Transparency & Audited Reports'}</span>
-                </h2>
-                <p className="text-xs sm:text-sm text-[#6B7280]">Every contribution is audited under the supervision of the Holy Synod Audit Commission.</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E6DFD1] shadow-sm space-y-5">
-                <h3 className="text-lg font-black text-[#2C1D07] font-serif flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-[#855B09]" />
-                  <span>Sources of Church Funds (የገቢ ምንጮች)</span>
-                </h3>
-                <div className="space-y-4">
-                  {TRANSPARENCY_STATS.incomeSources.map((item, i) => (
-                    <div key={i} className="space-y-1">
-                      <div className="flex justify-between text-xs font-bold">
-                        <span className="text-[#2C1D07]">{item.source}</span>
-                        <span className="font-mono text-[#855B09]">ETB {(item.amountETB / 1000000).toFixed(1)}M ({item.percentage}%)</span>
-                      </div>
-                      <div className="w-full bg-[#FAF8F3] h-3 rounded-full overflow-hidden border border-[#E6DFD1]">
-                        <div className="bg-gradient-to-r from-[#D4AF37] to-[#C8A84B] h-full rounded-full" style={{ width: `${item.percentage}%` }} />
-                      </div>
+            {/* ── Content: Active Campaigns (Trending) ── */}
+            {causesTab === 'campaigns' && (
+              <>
+                {/* 2. TRENDING CAUSES SECTION */}
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Flame className="w-5 h-5 text-[#855B09] fill-[#855B09]" />
+                      <h2 className="text-base sm:text-lg font-bold text-[#2C1D07] font-serif tracking-tight">
+                        Trending Causes
+                      </h2>
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E6DFD1] shadow-sm space-y-5">
-                <h3 className="text-lg font-black text-[#2C1D07] font-serif flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#855B09]" />
-                  <span>Expenditures & Fund Distribution (የወጪ ክፍፍል)</span>
-                </h3>
-                <div className="space-y-4">
-                  {TRANSPARENCY_STATS.expenditureBreakdown.map((item, i) => (
-                    <div key={i} className="space-y-1">
-                      <div className="flex justify-between text-xs font-bold">
-                        <span className="text-[#2C1D07]">{item.sector}</span>
-                        <span className="font-mono text-[#855B09]">ETB {(item.amountETB / 1000000).toFixed(1)}M ({item.percentage}%)</span>
-                      </div>
-                      <div className="w-full bg-[#FAF8F3] h-3 rounded-full overflow-hidden border border-[#E6DFD1]">
-                        <div className="bg-gradient-to-r from-[#800020] to-[#C8A84B] h-full rounded-full" style={{ width: `${item.percentage}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E6DFD1] shadow-sm space-y-4">
-              <h3 className="text-lg font-black text-[#2C1D07] font-serif flex items-center gap-2">
-                <FileText className="w-5 h-5 text-[#855B09]" />
-                <span>Download Official Synod Audited Financial Statements</span>
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {TRANSPARENCY_STATS.auditedReports.map((rep, i) => (
-                  <div key={i} className="p-4 rounded-2xl bg-[#FAF8F3] border border-[#E6DFD1] flex items-center justify-between gap-4">
-                    <div className="space-y-0.5">
-                      <div className="font-bold text-xs text-[#2C1D07]">{rep.title}</div>
-                      <div className="text-[11px] text-[#6B7280] font-mono">{rep.date} • {rep.size} ({rep.fileType})</div>
-                    </div>
-                    <button onClick={handleDownloadReceipt}
-                      className="p-2.5 rounded-xl bg-white border border-[#E6DFD1] hover:border-[#C8A84B] text-[#855B09] transition-all shrink-0 cursor-pointer" title="Download Report">
-                      <Download className="w-4 h-4" />
+                    <button
+                      onClick={() => { setCurrentSection('causes'); setCausesTab('campaigns'); }}
+                      className="text-xs font-bold text-[#855B09] hover:text-[#5C3E06] flex items-center gap-1 transition-colors cursor-pointer group"
+                    >
+                      <span>View All Causes</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                     </button>
                   </div>
-                ))}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5">
+                    {trendingCauses.map((camp) => {
+                      const percent = Math.round((camp.raisedAmountETB / camp.targetAmountETB) * 100);
+                      const isEducation = camp.category === 'Education';
+                      const isRelief = camp.category === 'Relief';
+                      const isWorship = camp.category === 'Worship';
+                      const isMonasteries = camp.category === 'Monasteries';
+                      const badgeClass = isEducation
+                        ? 'bg-[#1E4D2B] text-[#A3E635] border border-[#22C55E]/40'
+                        : isRelief ? 'bg-[#1E3A8A] text-[#93C5FD] border border-[#3B82F6]/40'
+                        : isWorship ? 'bg-[#581C87] text-[#E9D5FF] border border-[#A855F7]/40'
+                        : isMonasteries ? 'bg-[#854D0E] text-[#FEF08A] border border-[#EAB308]/40'
+                        : 'bg-[#7C2D12] text-[#FED7AA] border border-[#F97316]/40';
+                      const progressColor = isEducation ? '#16A34A' : isRelief ? '#2563EB' : isWorship ? '#9333EA' : isMonasteries ? '#D97706' : '#EA580C';
+                      return (
+                        <div key={camp.id} className="bg-white rounded-2xl overflow-hidden border border-[#E6DFD1] hover:border-[#C8A84B] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group">
+                          <div className="relative aspect-[4/4.5] w-full overflow-hidden bg-stone-900">
+                            <img src={camp.image} alt={camp.titleEnglish} className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/30" />
+                            <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-mono text-stone-200 border border-white/10 shadow">{camp.videoDuration || '0:30'}</div>
+                            <button onClick={() => { setPreviewVideoUrl(camp.videoUrl || null); setPreviewVideoTitle(camp.titleEnglish); }} className="absolute inset-0 m-auto w-10 h-10 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:scale-110 hover:bg-black/80 transition-all cursor-pointer shadow-lg" title="Watch Video">
+                              <Play className="w-4 h-4 fill-white translate-x-0.5" />
+                            </button>
+                            <div className="absolute bottom-2 left-2">
+                              <span className={`text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shadow ${badgeClass}`}>{camp.categoryBadge || camp.category.toUpperCase()}</span>
+                            </div>
+                          </div>
+                          <div className="p-2.5 sm:p-3 space-y-2 flex-1 flex flex-col justify-between">
+                            <div className="space-y-1.5">
+                              <h3 onClick={() => { setSelectedCampaignSlug(camp.slug); setCurrentSection('campaign_detail'); }} className="text-xs font-bold text-[#2C1D07] leading-snug line-clamp-2 hover:text-[#855B09] transition-colors cursor-pointer">{camp.titleEnglish}</h3>
+                              <div className="space-y-0.5 text-[10px]">
+                                <div className="font-bold text-[#2C1D07]">ETB {camp.raisedAmountETB.toLocaleString()} <span className="font-normal text-[#6B7280]">raised</span></div>
+                                <div className="text-[#6B7280]">of ETB {camp.targetAmountETB.toLocaleString()} goal</div>
+                                <div className="flex items-center gap-1.5 pt-0.5">
+                                  <div className="flex-1 bg-[#FAF8F3] h-1.5 rounded-full overflow-hidden border border-[#E6DFD1]">
+                                    <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.min(percent, 100)}%`, backgroundColor: progressColor }} />
+                                  </div>
+                                  <span className="text-[10px] font-bold text-[#855B09] min-w-[26px] text-right">{percent}%</span>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="pt-1.5 flex items-center gap-1.5">
+                              <button onClick={() => openDonationModal(camp.titleEnglish, 1000)} className="flex-1 btn-gold py-1.5 px-2 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1 shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
+                                <Heart className="w-3 h-3 fill-current" /><span>Donate</span>
+                              </button>
+                              <button onClick={() => handleShare(camp)} className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FAF8F3] hover:bg-[#FFF8E7] border border-[#E6DFD1] hover:border-[#C8A84B] flex items-center justify-center text-[#855B09] transition-colors cursor-pointer shrink-0" title="Share Cause">
+                                <Share2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3. VALUE PROPOSITIONS CARD */}
+                <div className="bg-white rounded-2xl border border-[#E6DFD1] p-4 sm:p-5 shadow-sm">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 divide-y md:divide-y-0 md:divide-x divide-[#E6DFD1]">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-11 h-11 rounded-full bg-[#FFF8E7] border border-[#E6DFD1] flex items-center justify-center text-[#855B09] shrink-0 shadow-xs"><ChurchIcon className="w-5 h-5" /></div>
+                      <div><h4 className="text-sm font-bold text-[#2C1D07]">Faith in Action</h4><p className="text-[11px] text-[#6B7280] mt-0.5 leading-relaxed">Every donation strengthens the body of Christ.</p></div>
+                    </div>
+                    <div className="flex items-center gap-3.5 pt-4 md:pt-0 md:pl-6">
+                      <div className="w-11 h-11 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-center text-[#059669] shrink-0 shadow-xs"><Users className="w-5 h-5" /></div>
+                      <div><h4 className="text-sm font-bold text-[#2C1D07]">Real Impact</h4><p className="text-[11px] text-[#6B7280] mt-0.5 leading-relaxed">Direct support to churches, communities & the needy.</p></div>
+                    </div>
+                    <div className="flex items-center gap-3.5 pt-4 md:pt-0 md:pl-6">
+                      <div className="w-11 h-11 rounded-full bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-center text-[#D97706] shrink-0 shadow-xs"><ShieldCheck className="w-5 h-5" /></div>
+                      <div><h4 className="text-sm font-bold text-[#2C1D07]">Transparent Giving</h4><p className="text-[11px] text-[#6B7280] mt-0.5 leading-relaxed">Your gift makes a lasting and visible difference.</p></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. SHARE BAR */}
+                <div className="bg-white rounded-2xl border border-[#E6DFD1] p-3.5 sm:p-4.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-sm">
+                  <div className="space-y-0.5">
+                    <h4 className="text-sm sm:text-base font-bold text-[#2C1D07]">Share to Multiply Good</h4>
+                    <p className="text-xs text-[#6B7280]">Share a cause with your family and friends and help spread hope.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                    <button onClick={() => { if (navigator.clipboard) { navigator.clipboard.writeText(window.location.origin + '/#give'); setShareToast('Giving Hub link copied to clipboard!'); setTimeout(() => setShareToast(null), 3000); } }} className="px-3.5 py-2 rounded-xl bg-[#FAF8F3] hover:bg-[#FFF8E7] border border-[#E6DFD1] hover:border-[#C8A84B] text-[#2C1D07] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs hover:scale-105 active:scale-95"><Link2 className="w-3.5 h-3.5 text-[#855B09]" /><span>Share Link</span></button>
+                    <button onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, '_blank')} className="px-3.5 py-2 rounded-xl bg-[#FAF8F3] hover:bg-[#FFF8E7] border border-[#E6DFD1] hover:border-[#C8A84B] text-[#2C1D07] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs hover:scale-105 active:scale-95"><span className="font-bold text-sm text-[#1877F2]">f</span><span>Facebook</span></button>
+                    <button onClick={() => window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent('Ethiopian Orthodox Tewahedo Church - Giving & Stewardship Hub')}`, '_blank')} className="px-3.5 py-2 rounded-xl bg-[#FAF8F3] hover:bg-[#FFF8E7] border border-[#E6DFD1] hover:border-[#C8A84B] text-[#2C1D07] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs hover:scale-105 active:scale-95"><Send className="w-3 h-3 text-[#229ED9]" /><span>Telegram</span></button>
+                    <button onClick={() => { if (navigator.share) { navigator.share({ title: 'EOTC Giving Hub', text: 'Support Ethiopian Orthodox Churches, monasteries, and urgent humanitarian relief.', url: window.location.href }).catch(() => {}); } else { setShareToast('Share options opened'); setTimeout(() => setShareToast(null), 3000); } }} className="px-3.5 py-2 rounded-xl bg-[#FAF8F3] hover:bg-[#FFF8E7] border border-[#E6DFD1] hover:border-[#C8A84B] text-[#2C1D07] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs hover:scale-105 active:scale-95"><MoreHorizontal className="w-3.5 h-3.5 text-[#855B09]" /><span>More</span></button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* ── Content: Adopt a Monastery ── */}
+            {causesTab === 'monasteries' && (
+              <div className="space-y-5 pt-1 animate-fadeIn">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5">
+                  {MOCK_MONASTERIES.map((monastery) => {
+                    const pct = Math.min(100, Math.round((monastery.raisedMonthlyETB / monastery.monthlyTargetETB) * 100));
+                    return (
+                      <div key={monastery.id} className="bg-white rounded-2xl overflow-hidden border border-[#E6DFD1] hover:border-[#C8A84B] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group">
+                        {/* Image */}
+                        <div className="relative aspect-[4/4.5] w-full overflow-hidden bg-stone-900">
+                          <img src={monastery.image} alt={monastery.nameEnglish} className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/30" />
+                          {/* Century badge */}
+                          <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-mono text-stone-200 border border-white/10 shadow">
+                            {monastery.centuryFounded.split(' ').slice(0,2).join(' ')}
+                          </div>
+                          {/* Category badge */}
+                          <div className="absolute bottom-2 left-2">
+                            <span className="text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shadow bg-[#854D0E] text-[#FEF08A] border border-[#EAB308]/40">
+                              MONASTERY
+                            </span>
+                          </div>
+                        </div>
+                        {/* Content */}
+                        <div className="p-2.5 sm:p-3 space-y-2 flex-1 flex flex-col justify-between">
+                          <div className="space-y-1.5">
+                            <h3 className="text-xs font-bold text-[#2C1D07] leading-snug line-clamp-2 font-serif">
+                              {monastery.nameEnglish}
+                            </h3>
+                            <div className="text-[10px] text-[#855B09] font-geez line-clamp-1">{monastery.nameAmharic}</div>
+                            <div className="space-y-0.5 text-[10px]">
+                              <div className="font-bold text-[#2C1D07]">
+                                ETB {monastery.raisedMonthlyETB.toLocaleString()} <span className="font-normal text-[#6B7280]">/ mo raised</span>
+                              </div>
+                              <div className="text-[#6B7280]">of ETB {monastery.monthlyTargetETB.toLocaleString()} / mo · {monastery.currentSponsors} sponsors</div>
+                              <div className="flex items-center gap-1.5 pt-0.5">
+                                <div className="flex-1 bg-[#FAF8F3] h-1.5 rounded-full overflow-hidden border border-[#E6DFD1]">
+                                  <div className="h-full rounded-full bg-[#C8A84B] transition-all duration-700" style={{ width: `${pct}%` }} />
+                                </div>
+                                <span className="text-[10px] font-bold text-[#855B09] min-w-[26px] text-right">{pct}%</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="pt-1.5 flex items-center gap-1.5">
+                            <button onClick={() => openDonationModal(`${monastery.nameEnglish} (${monastery.nameAmharic})`, 1500)} className="flex-1 btn-gold py-1.5 px-2 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1 shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
+                              <Heart className="w-3 h-3 fill-current" /><span>Sponsor</span>
+                            </button>
+                            <button onClick={() => handleShare({ titleEnglish: monastery.nameEnglish, titleAmharic: monastery.nameAmharic, slug: monastery.slug })} className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FAF8F3] hover:bg-[#FFF8E7] border border-[#E6DFD1] hover:border-[#C8A84B] flex items-center justify-center text-[#855B09] transition-colors cursor-pointer shrink-0" title="Share">
+                              <Share2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* ── Content: Give to a Parish ── */}
+            {causesTab === 'parishes' && (
+              <div className="space-y-5 pt-1 animate-fadeIn">
+                {/* Search filters */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#855B09] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input type="text" placeholder="Search parish by name or city..." value={churchSearch} onChange={(e) => setChurchSearch(e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E6DFD1] text-xs focus:outline-none focus:border-[#C8A84B] bg-white" />
+                  </div>
+                  <select value={churchDioceseFilter} onChange={(e) => setChurchDioceseFilter(e.target.value)} className="bg-white border border-[#E6DFD1] rounded-xl px-4 py-2.5 text-xs font-semibold text-[#2C1D07] focus:outline-none focus:border-[#C8A84B]">
+                    <option value="ALL">All Dioceses Worldwide</option>
+                    <option value="Addis Ababa">Addis Ababa Diocese</option>
+                    <option value="Gondar">Gondar Diocese</option>
+                    <option value="Lalibela">Lalibela Diocese</option>
+                    <option value="Axum">Axum Diocese</option>
+                    <option value="North America">North America Diocese</option>
+                    <option value="UK & Europe">UK & Europe Diocese</option>
+                    <option value="Canada">Canada Diocese</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5">
+                  {filteredChurches.map((church) => (
+                    <div key={church.id} className="bg-white rounded-2xl overflow-hidden border border-[#E6DFD1] hover:border-[#C8A84B] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group">
+                      {/* Image */}
+                      <div className="relative aspect-[4/4.5] w-full overflow-hidden bg-stone-900">
+                        <img src={church.photoUrl} alt={church.nameEnglish} className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/30" />
+                        <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-mono text-stone-200 border border-white/10 shadow">{church.city}</div>
+                        <div className="absolute bottom-2 left-2">
+                          <span className="text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shadow bg-[#1E4D2B] text-[#A3E635] border border-[#22C55E]/40">PARISH</span>
+                        </div>
+                      </div>
+                      {/* Content */}
+                      <div className="p-2.5 sm:p-3 space-y-2 flex-1 flex flex-col justify-between">
+                        <div className="space-y-1">
+                          <h3 className="text-xs font-bold text-[#2C1D07] leading-snug line-clamp-2 font-serif">{church.nameEnglish}</h3>
+                          <div className="text-[10px] text-[#855B09] font-geez line-clamp-1">{church.nameAmharic}</div>
+                          <div className="text-[10px] text-[#6B7280]">{church.tabotPatron} · {church.diocese}</div>
+                        </div>
+                        <div className="pt-1.5 flex items-center gap-1.5">
+                          <button onClick={() => openDonationModal(`${church.nameEnglish} (${church.nameAmharic})`, 1000)} className="flex-1 btn-gold py-1.5 px-2 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1 shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
+                            <Heart className="w-3 h-3 fill-current" /><span>Give</span>
+                          </button>
+                          <button onClick={() => handleShare({ titleEnglish: church.nameEnglish, titleAmharic: church.nameAmharic, slug: church.id })} className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FAF8F3] hover:bg-[#FFF8E7] border border-[#E6DFD1] hover:border-[#C8A84B] flex items-center justify-center text-[#855B09] transition-colors cursor-pointer shrink-0" title="Share">
+                            <Share2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ── Content: General Church Fund ── */}
+            {causesTab === 'general' && (
+              <div className="space-y-5 pt-1 animate-fadeIn">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5">
+                  {GENERAL_FUND_PILLARS.map((pillar, idx) => {
+                    const pillarBadges = [
+                      'bg-[#1E3A8A] text-[#93C5FD] border border-[#3B82F6]/40',
+                      'bg-[#1E4D2B] text-[#A3E635] border border-[#22C55E]/40',
+                      'bg-[#854D0E] text-[#FEF08A] border border-[#EAB308]/40',
+                      'bg-[#581C87] text-[#E9D5FF] border border-[#A855F7]/40',
+                      'bg-[#7C2D12] text-[#FED7AA] border border-[#F97316]/40',
+                    ];
+                    const pillarProgressColors = ['#2563EB', '#16A34A', '#C8A84B', '#9333EA', '#EA580C'];
+                    const pillarsImgs = [
+                      'https://images.unsplash.com/photo-1548625361-1858548972b2?auto=format&fit=crop&q=80&w=800',
+                      'https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&q=80&w=800',
+                      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&q=80&w=800',
+                      'https://images.unsplash.com/photo-1584794171574-fe3f84b43838?auto=format&fit=crop&q=80&w=800',
+                      'https://images.unsplash.com/photo-1532375810709-75b1da00537c?auto=format&fit=crop&q=80&w=800',
+                    ];
+                    const pct = pillar.percentageAllocation;
+                    return (
+                      <div key={pillar.id} className="bg-white rounded-2xl overflow-hidden border border-[#E6DFD1] hover:border-[#C8A84B] shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group">
+                        {/* Image */}
+                        <div className="relative aspect-[4/4.5] w-full overflow-hidden bg-stone-900">
+                          <img src={pillarsImgs[idx]} alt={pillar.titleEn} className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/30" />
+                          <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-mono text-stone-200 border border-white/10 shadow">{pct}% Alloc</div>
+                          <div className="absolute bottom-2 left-2">
+                            <span className={`text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shadow ${pillarBadges[idx % pillarBadges.length]}`}>PILLAR {idx + 1}</span>
+                          </div>
+                        </div>
+                        {/* Content */}
+                        <div className="p-2.5 sm:p-3 space-y-2 flex-1 flex flex-col justify-between">
+                          <div className="space-y-1.5">
+                            <h3 className="text-xs font-bold text-[#2C1D07] leading-snug line-clamp-2 font-serif">{pillar.titleEn}</h3>
+                            <div className="text-[10px] text-[#855B09] font-geez line-clamp-1">{pillar.titleAm}</div>
+                            <div className="space-y-0.5 text-[10px]">
+                              <div className="font-bold text-[#2C1D07]">ETB {(pillar.annualBudgetETB / 1000000).toFixed(0)}M <span className="font-normal text-[#6B7280]">annual budget</span></div>
+                              <div className="flex items-center gap-1.5 pt-0.5">
+                                <div className="flex-1 bg-[#FAF8F3] h-1.5 rounded-full overflow-hidden border border-[#E6DFD1]">
+                                  <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct * 4}%`, backgroundColor: pillarProgressColors[idx % pillarProgressColors.length] }} />
+                                </div>
+                                <span className="text-[10px] font-bold text-[#855B09] min-w-[26px] text-right">{pct}%</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="pt-1.5 flex items-center gap-1.5">
+                            <button onClick={() => openDonationModal(`Pillar: ${pillar.titleEn}`, 1500)} className="flex-1 btn-gold py-1.5 px-2 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1 shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
+                              <Heart className="w-3 h-3 fill-current" /><span>Donate</span>
+                            </button>
+                            <button onClick={() => handleShare({ titleEnglish: pillar.titleEn, titleAmharic: pillar.titleAm, slug: pillar.id })} className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FAF8F3] hover:bg-[#FFF8E7] border border-[#E6DFD1] hover:border-[#C8A84B] flex items-center justify-center text-[#855B09] transition-colors cursor-pointer shrink-0" title="Share">
+                              <Share2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -901,80 +1074,106 @@ This official receipt is eligible for charitable tax deduction.`;
             {/* ── Adopt a Monastery Tab ── */}
             {causesTab === 'monasteries' && (
               <div id="give-monastery" className="space-y-6 animate-fadeIn">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full border-2 border-[#855B09] flex items-center justify-center shrink-0 mt-0.5">
-                    <Landmark className="w-4 h-4 text-[#855B09]" />
+                {/* Section Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-full border-2 border-[#855B09] flex items-center justify-center shrink-0 mt-0.5">
+                      <Landmark className="w-4 h-4 text-[#855B09]" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg sm:text-xl font-black text-[#2C1D07] font-serif">
+                        {language === 'am' ? 'የገዳማውያን ጉዲፈቻና የድጋፍ መርሐ ግብር' : 'Adopt & Sponsor an Ancient Monastery'}
+                      </h2>
+                      <p className="text-xs text-[#6B7280] mt-0.5">
+                        Guarantee food, medical care, and altar supplies for Ethiopia's 1,600-year-old desert monasteries.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-black text-[#2C1D07] font-serif">
-                      {language === 'am' ? 'የገዳማውያን ጉዲፈቻና የድጋፍ መርሐ ግብር' : 'Adopt & Sponsor an Ancient Monastery'}
-                    </h2>
-                    <p className="text-xs text-[#6B7280] mt-0.5">
-                      Guarantee food, medical care, and altar supplies for Ethiopia's 1,600-year-old desert monasteries.
-                    </p>
+                  <div className="flex items-center gap-1.5 text-xs text-[#4A3B22] font-semibold self-end sm:self-auto shrink-0">
+                    <span className="text-[#6B7280]">Sort by:</span>
+                    <span className="text-[#855B09] font-bold">Most Urgent ▾</span>
                   </div>
                 </div>
 
-                <div className="space-y-4">
+                {/* Dark 4-Column Card Grid — same as Active Campaigns */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 pt-2">
                   {MOCK_MONASTERIES.map((monastery) => {
                     const pct = Math.min(100, Math.round((monastery.raisedMonthlyETB / monastery.monthlyTargetETB) * 100));
                     return (
                       <div
                         key={monastery.id}
-                        className="bg-white rounded-2xl border border-[#E6DFD1] hover:border-[#C8A84B] shadow-sm hover:shadow-md transition-all p-4 sm:p-5 flex flex-col lg:flex-row gap-5 items-stretch justify-between group"
+                        className="rounded-3xl border border-stone-800/80 bg-[#141716] p-4 flex flex-col justify-between hover:border-[#C8A84B]/60 transition-all duration-300 shadow-xl group"
                       >
-                        <div className="relative w-full lg:w-72 xl:w-80 h-48 lg:h-auto min-h-[180px] rounded-xl overflow-hidden shrink-0">
-                          <img src={monastery.image} alt={monastery.nameEnglish} className="w-full h-full object-cover" />
-                          <div className="absolute top-2.5 left-2.5">
-                            <span className="bg-[#C8A84B] text-[#1A2C1C] text-[9px] font-black uppercase px-2.5 py-0.5 rounded-full shadow-sm">
-                              {monastery.centuryFounded}
+                        {/* Thumbnail */}
+                        <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-black/60 mb-3.5 select-none">
+                          <img
+                            src={monastery.image}
+                            alt={monastery.nameEnglish}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          {/* Century badge top-right */}
+                          <div className="absolute top-2.5 right-2.5 z-10">
+                            <span className="bg-black/75 backdrop-blur-md text-[10px] font-mono font-bold px-2 py-0.5 rounded text-white/90 shadow">
+                              {monastery.centuryFounded.split(' ').slice(0,2).join(' ')}
+                            </span>
+                          </div>
+                          {/* Share button */}
+                          <button
+                            onClick={() => handleShare({ titleEnglish: monastery.nameEnglish, titleAmharic: monastery.nameAmharic, slug: monastery.slug })}
+                            className="absolute top-2.5 left-2.5 text-white/80 hover:text-white p-0.5 transition cursor-pointer z-10"
+                            title="Share"
+                          >
+                            <MoreVertical className="w-3.5 h-3.5" />
+                          </button>
+                          {/* Monastery category badge */}
+                          <div className="absolute bottom-2.5 left-2.5 z-10">
+                            <span className="text-[9px] font-black uppercase px-2.5 py-0.5 rounded tracking-wider shadow-md bg-[#854D0E] text-[#FEF08A] border border-[#EAB308]/40">
+                              MONASTERY
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex-1 min-w-0 flex flex-col justify-between space-y-2.5 py-1">
-                          <div className="space-y-1.5">
-                            <div className="text-[11px] font-bold text-[#855B09] font-geez">{monastery.nameAmharic}</div>
-                            <h3 className="text-base sm:text-lg font-bold text-[#2C1D07] font-serif leading-snug">
-                              {monastery.nameEnglish} • <span className="text-xs text-[#6B7280] font-sans font-normal">{monastery.diocese}</span>
+                        {/* Content */}
+                        <div className="space-y-3 flex-1 flex flex-col justify-between">
+                          <div>
+                            <h3 className="font-serif text-[15px] font-bold text-white line-clamp-2 leading-snug">
+                              {monastery.nameEnglish}
                             </h3>
-                            <p className="text-xs text-[#6B7280] line-clamp-2 leading-relaxed">
-                              {monastery.needDescription}
-                            </p>
-                            <div className="flex flex-wrap gap-1.5 pt-1">
-                              {monastery.urgentNeeds.map((need, idx) => (
-                                <span key={idx} className="bg-[#FAF8F3] border border-[#E6DFD1] text-[#2C1D07] text-[9px] font-semibold px-2 py-0.5 rounded-lg">
-                                  • {need}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="w-full lg:w-64 xl:w-72 shrink-0 flex flex-col justify-between space-y-3 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[#E6DFD1] lg:pl-5">
-                          <div className="space-y-1.5">
-                            <div className="text-base font-bold text-[#2C1D07] font-mono">
-                              ETB {monastery.raisedMonthlyETB.toLocaleString()} / mo
-                            </div>
-                            <div className="text-[11px] text-[#6B7280]">
-                              Target: ETB {monastery.monthlyTargetETB.toLocaleString()} / mo
-                            </div>
-                            <div className="w-full bg-[#FAF8F3] h-2 rounded-full overflow-hidden border border-[#E6DFD1] mt-1.5">
-                              <div className="bg-[#C8A84B] h-full rounded-full" style={{ width: `${pct}%` }} />
-                            </div>
-                            <div className="flex justify-between text-[10px] text-[#855B09] font-bold">
-                              <span>{pct}% Funded</span>
-                              <span className="text-[#6B7280] font-normal">{monastery.currentSponsors} Sponsors</span>
+                            <div className="text-[11px] text-[#C8A84B] font-geez line-clamp-1 mt-0.5">
+                              {monastery.nameAmharic}
                             </div>
                           </div>
 
-                          <button
-                            onClick={() => openDonationModal(`${monastery.nameEnglish} (${monastery.nameAmharic})`, 1500)}
-                            className="w-full py-2.5 rounded-xl bg-[#C8A84B] hover:bg-[#D4AF37] text-[#1A2C1C] text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
-                          >
-                            <Heart className="w-3.5 h-3.5 fill-current" />
-                            <span>Sponsor this Monastery</span>
-                          </button>
+                          {/* Metrics */}
+                          <div className="space-y-1.5 pt-1">
+                            <div className="text-xs font-bold text-white font-mono">
+                              ETB {monastery.raisedMonthlyETB.toLocaleString()}{' '}
+                              <span className="text-white/45 text-[11px] font-normal font-sans">/ mo raised</span>
+                            </div>
+                            <div className="text-[11px] text-white/45">
+                              of ETB {monastery.monthlyTargetETB.toLocaleString()} / mo · {monastery.currentSponsors} sponsors
+                            </div>
+                            <div className="flex items-center gap-2.5 pt-1">
+                              <div className="flex-1 bg-white/10 h-1.5 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full rounded-full transition-all duration-500 bg-[#C8A84B]"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <span className="text-[11px] font-mono font-bold text-white/70 shrink-0">{pct}%</span>
+                            </div>
+                          </div>
+
+                          {/* Sponsor button */}
+                          <div className="pt-2">
+                            <button
+                              onClick={() => openDonationModal(`${monastery.nameEnglish} (${monastery.nameAmharic})`, 1500)}
+                              className="w-full py-2.5 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 text-white/90 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.98]"
+                            >
+                              <Heart className="w-3.5 h-3.5 fill-current text-[#C8A84B]" />
+                              <span>Sponsor Monastery</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -986,20 +1185,28 @@ This official receipt is eligible for charitable tax deduction.`;
             {/* ── Give to a Parish Tab ── */}
             {causesTab === 'parishes' && (
               <div id="give-parish" className="space-y-6 animate-fadeIn">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full border-2 border-[#855B09] flex items-center justify-center shrink-0 mt-0.5">
-                    <ChurchIcon className="w-4 h-4 text-[#855B09]" />
+                {/* Header + Search/Filter Row */}
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-full border-2 border-[#855B09] flex items-center justify-center shrink-0 mt-0.5">
+                      <ChurchIcon className="w-4 h-4 text-[#855B09]" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg sm:text-xl font-black text-[#2C1D07] font-serif">
+                        {language === 'am' ? 'ለአጥቢያ ቤተ ክርስቲያንዎ መዋጮ ያድርጉ' : 'Give Directly to Your Local Parish'}
+                      </h2>
+                      <p className="text-xs text-[#6B7280] mt-0.5">
+                        Select your home parish to remit monthly tithes (ዐሥራት), building donations, or Sunday school sponsorships.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-black text-[#2C1D07] font-serif">
-                      {language === 'am' ? 'ለአጥቢያ ቤተ ክርስቲያንዎ መዋጮ ያድርጉ' : 'Give Directly to Your Local Parish'}
-                    </h2>
-                    <p className="text-xs text-[#6B7280] mt-0.5">
-                      Select your home parish to remit monthly tithes (ዐሥራት), building donations, or Sunday school sponsorships.
-                    </p>
+                  <div className="flex items-center gap-1.5 text-xs text-[#4A3B22] font-semibold self-end sm:self-auto shrink-0">
+                    <span className="text-[#6B7280]">Sort by:</span>
+                    <span className="text-[#855B09] font-bold">Recently Added ▾</span>
                   </div>
                 </div>
 
+                {/* Search & Diocese Filter */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="relative">
                     <Search className="w-4 h-4 text-[#855B09] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -1008,13 +1215,13 @@ This official receipt is eligible for charitable tax deduction.`;
                       placeholder="Search parish by name or city..."
                       value={churchSearch}
                       onChange={(e) => setChurchSearch(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E6DFD1] text-xs focus:outline-none focus:border-[#C8A84B] bg-white"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-800/50 text-xs focus:outline-none focus:border-[#C8A84B] bg-[#1A1A1A] text-white placeholder-white/30"
                     />
                   </div>
                   <select
                     value={churchDioceseFilter}
                     onChange={(e) => setChurchDioceseFilter(e.target.value)}
-                    className="bg-white border border-[#E6DFD1] rounded-xl px-4 py-2.5 text-xs font-semibold text-[#2C1D07] focus:outline-none focus:border-[#C8A84B]"
+                    className="bg-[#1A1A1A] border border-stone-800/50 rounded-xl px-4 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-[#C8A84B]"
                   >
                     <option value="ALL">All Dioceses Worldwide</option>
                     <option value="Addis Ababa">Addis Ababa Diocese</option>
@@ -1027,33 +1234,65 @@ This official receipt is eligible for charitable tax deduction.`;
                   </select>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {/* Dark 4-Column Card Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 pt-2">
                   {filteredChurches.map((church) => (
                     <div
                       key={church.id}
-                      className="bg-white p-5 rounded-2xl border border-[#E6DFD1] hover:border-[#C8A84B] shadow-sm hover:shadow-md transition-all space-y-3.5 flex flex-col justify-between"
+                      className="rounded-3xl border border-stone-800/80 bg-[#141716] p-4 flex flex-col justify-between hover:border-[#C8A84B]/60 transition-all duration-300 shadow-xl group"
                     >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="badge-gold text-[9px]">{church.city}, {church.country}</span>
-                          <span className="text-[9px] font-bold text-[#855B09] font-mono">{church.diocese}</span>
+                      {/* Photo */}
+                      <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-black/60 mb-3.5 select-none">
+                        <img
+                          src={church.photoUrl}
+                          alt={church.nameEnglish}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                        {/* Location badge */}
+                        <div className="absolute top-2.5 right-2.5 z-10">
+                          <span className="bg-black/75 backdrop-blur-md text-[10px] font-mono font-bold px-2 py-0.5 rounded text-white/90 shadow">
+                            {church.city}
+                          </span>
                         </div>
-                        <div>
-                          <h3 className="text-sm font-bold text-[#2C1D07] font-geez">{church.nameAmharic}</h3>
-                          <p className="text-[10px] text-[#855B09] font-medium">{church.nameEnglish}</p>
-                        </div>
-                        <div className="bg-[#FAF8F3] p-3 rounded-xl border border-[#E6DFD1] space-y-0.5 text-[10px] text-[#4A3B22]">
-                          <div><strong>Patron:</strong> {church.tabotPatron}</div>
-                          <div className="text-[#6B7280]"><strong>Address:</strong> {church.address}</div>
+                        <button
+                          onClick={() => handleShare({ titleEnglish: church.nameEnglish, titleAmharic: church.nameAmharic, slug: church.id })}
+                          className="absolute top-2.5 left-2.5 text-white/80 hover:text-white p-0.5 transition cursor-pointer z-10"
+                          title="Share"
+                        >
+                          <MoreVertical className="w-3.5 h-3.5" />
+                        </button>
+                        <div className="absolute bottom-2.5 left-2.5 z-10">
+                          <span className="text-[9px] font-black uppercase px-2.5 py-0.5 rounded tracking-wider shadow-md bg-[#1E4D2B] text-[#A3E635] border border-[#22C55E]/40">
+                            PARISH
+                          </span>
                         </div>
                       </div>
-                      <button
-                        onClick={() => openDonationModal(`${church.nameEnglish} (${church.nameAmharic})`, 1000)}
-                        className="w-full btn-gold py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
-                      >
-                        <Heart className="w-3.5 h-3.5 fill-current" />
-                        <span>Give to this Church</span>
-                      </button>
+
+                      {/* Content */}
+                      <div className="space-y-3 flex-1 flex flex-col justify-between">
+                        <div>
+                          <h3 className="font-serif text-[15px] font-bold text-white line-clamp-2 leading-snug">
+                            {church.nameEnglish}
+                          </h3>
+                          <div className="text-[11px] text-[#C8A84B] font-geez line-clamp-1 mt-0.5">
+                            {church.nameAmharic}
+                          </div>
+                          <div className="text-[10px] text-white/40 mt-1">
+                            {church.tabotPatron} · {church.diocese}
+                          </div>
+                        </div>
+
+                        {/* Give button */}
+                        <div className="pt-2">
+                          <button
+                            onClick={() => openDonationModal(`${church.nameEnglish} (${church.nameAmharic})`, 1000)}
+                            className="w-full py-2.5 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 text-white/90 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.98]"
+                          >
+                            <Heart className="w-3.5 h-3.5 fill-current text-[#C8A84B]" />
+                            <span>Give to this Church</span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1063,6 +1302,7 @@ This official receipt is eligible for charitable tax deduction.`;
             {/* ── General Church Fund Tab ── */}
             {causesTab === 'general' && (
               <div id="give-general" className="space-y-6 animate-fadeIn">
+                {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-full border-2 border-[#855B09] flex items-center justify-center shrink-0 mt-0.5">
@@ -1086,32 +1326,103 @@ This official receipt is eligible for charitable tax deduction.`;
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {GENERAL_FUND_PILLARS.map((pillar) => (
-                    <div
-                      key={pillar.id}
-                      className="bg-white p-5 rounded-2xl border border-[#E6DFD1] hover:border-[#C8A84B] shadow-sm hover:shadow-md transition-all space-y-3 flex flex-col justify-between"
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="badge-gold text-[9px]">{pillar.percentageAllocation}% Allocation</span>
-                          <span className="font-mono text-[10px] font-bold text-[#855B09]">ETB {(pillar.annualBudgetETB / 1000000).toFixed(0)}M</span>
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-bold text-[#2C1D07] font-geez">{pillar.titleAm}</h3>
-                          <p className="text-[10px] text-[#855B09] font-medium">{pillar.titleEn}</p>
-                        </div>
-                        <p className="text-[11px] text-[#4A3B22] leading-relaxed">{pillar.descriptionEn}</p>
-                      </div>
-                      <button
-                        onClick={() => openDonationModal(`Pillar: ${pillar.titleEn}`, 1500)}
-                        className="w-full btn-gold py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                {/* Dark 4-Column (but 5 pillars → wraps nicely) Card Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 pt-2">
+                  {GENERAL_FUND_PILLARS.map((pillar, idx) => {
+                    const pillarColors = [
+                      { badge: 'bg-[#1E3A8A] text-[#93C5FD] border border-[#3B82F6]/40', accent: '#60A5FA' },
+                      { badge: 'bg-[#1E4D2B] text-[#A3E635] border border-[#22C55E]/40', accent: '#4ADE80' },
+                      { badge: 'bg-[#854D0E] text-[#FEF08A] border border-[#EAB308]/40', accent: '#C8A84B' },
+                      { badge: 'bg-[#581C87] text-[#E9D5FF] border border-[#A855F7]/40', accent: '#C084FC' },
+                      { badge: 'bg-[#7C2D12] text-[#FED7AA] border border-[#F97316]/40', accent: '#FB923C' },
+                    ];
+                    const color = pillarColors[idx % pillarColors.length];
+                    const pillarsImgs = [
+                      'https://images.unsplash.com/photo-1548625361-1858548972b2?auto=format&fit=crop&q=80&w=800',
+                      'https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&q=80&w=800',
+                      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&q=80&w=800',
+                      'https://images.unsplash.com/photo-1584794171574-fe3f84b43838?auto=format&fit=crop&q=80&w=800',
+                      'https://images.unsplash.com/photo-1532375810709-75b1da00537c?auto=format&fit=crop&q=80&w=800',
+                    ];
+                    const pct = pillar.percentageAllocation;
+                    return (
+                      <div
+                        key={pillar.id}
+                        className="rounded-3xl border border-stone-800/80 bg-[#141716] p-4 flex flex-col justify-between hover:border-[#C8A84B]/60 transition-all duration-300 shadow-xl group"
                       >
-                        <span>Designate to this Pillar</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                        {/* Thumbnail */}
+                        <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-black/60 mb-3.5 select-none">
+                          <img
+                            src={pillarsImgs[idx]}
+                            alt={pillar.titleEn}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                          {/* Allocation badge top-right */}
+                          <div className="absolute top-2.5 right-2.5 z-10">
+                            <span className="bg-black/75 backdrop-blur-md text-[10px] font-mono font-bold px-2 py-0.5 rounded text-white/90 shadow">
+                              {pct}% Alloc
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => handleShare({ titleEnglish: pillar.titleEn, titleAmharic: pillar.titleAm, slug: pillar.id })}
+                            className="absolute top-2.5 left-2.5 text-white/80 hover:text-white p-0.5 transition cursor-pointer z-10"
+                            title="Share"
+                          >
+                            <MoreVertical className="w-3.5 h-3.5" />
+                          </button>
+                          <div className="absolute bottom-2.5 left-2.5 z-10">
+                            <span className={`text-[9px] font-black uppercase px-2.5 py-0.5 rounded tracking-wider shadow-md ${color.badge}`}>
+                              PILLAR {idx + 1}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Content */}
+                        <div className="space-y-3 flex-1 flex flex-col justify-between">
+                          <div>
+                            <h3 className="font-serif text-[15px] font-bold text-white line-clamp-2 leading-snug">
+                              {pillar.titleEn}
+                            </h3>
+                            <div className="text-[11px] text-[#C8A84B] font-geez line-clamp-1 mt-0.5">
+                              {pillar.titleAm}
+                            </div>
+                            <p className="text-[11px] text-white/45 line-clamp-2 mt-1 leading-relaxed">
+                              {pillar.descriptionEn}
+                            </p>
+                          </div>
+
+                          {/* Budget metric */}
+                          <div className="space-y-1.5 pt-1">
+                            <div className="text-xs font-bold text-white font-mono">
+                              ETB {(pillar.annualBudgetETB / 1000000).toFixed(0)}M{' '}
+                              <span className="text-white/45 text-[11px] font-normal font-sans">annual budget</span>
+                            </div>
+                            <div className="flex items-center gap-2.5 pt-1">
+                              <div className="flex-1 bg-white/10 h-1.5 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full rounded-full transition-all duration-500"
+                                  style={{ width: `${pct * 4}%`, backgroundColor: color.accent }}
+                                />
+                              </div>
+                              <span className="text-[11px] font-mono font-bold text-white/70 shrink-0">{pct}%</span>
+                            </div>
+                          </div>
+
+                          {/* Designate button */}
+                          <div className="pt-2">
+                            <button
+                              onClick={() => openDonationModal(`Pillar: ${pillar.titleEn}`, 1500)}
+                              className="w-full py-2.5 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 text-white/90 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.98]"
+                            >
+                              <Share2 className="w-3.5 h-3.5" />
+                              <span>Designate to Pillar</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1792,7 +2103,7 @@ This official receipt is eligible for charitable tax deduction.`;
                     <button
                       key={f.id}
                       type="button"
-                      onClick={() => setFrequency(f.id as any)}
+                      onClick={() => setFrequency(f.id as 'one-time' | 'monthly' | 'annual')}
                       className={`p-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                         frequency === f.id
                           ? 'bg-[#1A2C1C] text-[#C8A84B] border-[#1A2C1C]'
@@ -1818,7 +2129,7 @@ This official receipt is eligible for charitable tax deduction.`;
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setPaymentMethod(m.id as any)}
+                      onClick={() => setPaymentMethod(m.id as 'telebirr' | 'cbe' | 'card' | 'paypal')}
                       className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                         paymentMethod === m.id
                           ? 'bg-[#FFF8E7] border-2 border-[#C8A84B] text-[#855B09]'
@@ -1875,6 +2186,42 @@ This official receipt is eligible for charitable tax deduction.`;
               </button>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* ══ VIDEO PREVIEW MODAL ══ */}
+      {previewVideoUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
+          <div className="relative w-full max-w-3xl bg-[#141815] rounded-3xl overflow-hidden border border-[#232B25] shadow-2xl space-y-4 p-4 sm:p-6">
+            <div className="flex items-center justify-between pb-3 border-b border-[#232B25]">
+              <h3 className="text-sm sm:text-base font-bold text-white truncate pr-4">
+                {previewVideoTitle}
+              </h3>
+              <button
+                onClick={() => setPreviewVideoUrl(null)}
+                className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-white flex items-center justify-center cursor-pointer transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black">
+              <video
+                src={previewVideoUrl}
+                controls
+                autoPlay
+                className="w-full h-full object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══ SHARE TOAST NOTIFICATION ══ */}
+      {shareToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-[#141815] text-white px-5 py-3 rounded-2xl border border-[#C8A84B] shadow-2xl flex items-center gap-3 animate-bounce">
+          <Check className="w-4 h-4 text-[#F3CE65]" />
+          <span className="text-xs font-bold">{shareToast}</span>
         </div>
       )}
     </div>

@@ -44,9 +44,18 @@ import {
   Compass
 } from 'lucide-react';
 
+const resolveSubSection = (view: string): 'overview' | 'patriarch' | 'synod' | 'history' | 'saints' | 'dioceses' => {
+  if (view === 'our-church/patriarch') return 'patriarch';
+  if (view === 'our-church/synod') return 'synod';
+  if (view === 'our-church/history') return 'history';
+  if (view === 'our-church/saints') return 'saints';
+  if (view === 'our-church/dioceses') return 'dioceses';
+  return 'overview';
+};
+
 export const OurChurchView: React.FC = () => {
   const { language, activeView, setActiveView } = useLanguage();
-  const [subSection, setSubSection] = useState<'overview' | 'patriarch' | 'synod' | 'history' | 'saints' | 'dioceses'>('overview');
+  const [subSection, setSubSection] = useState<'overview' | 'patriarch' | 'synod' | 'history' | 'saints' | 'dioceses'>(() => resolveSubSection(activeView));
 
   // Patriarch-specific state
   const [selectedLineageEra, setSelectedLineageEra] = useState<'All' | 'Ancient Apostolic Era' | 'Middle Ages' | 'Modern Patriarchs'>('All');
@@ -67,19 +76,15 @@ export const OurChurchView: React.FC = () => {
   const [selectedHistoricalFigure, setSelectedHistoricalFigure] = useState<HistoricalFigure | null>(null);
 
 
+  const [prevActiveView, setPrevActiveView] = useState(activeView);
+
+  if (prevActiveView !== activeView) {
+    setPrevActiveView(activeView);
+    setSubSection(resolveSubSection(activeView));
+  }
+
   useEffect(() => {
-    if (activeView === 'our-church/patriarch') {
-      setSubSection('patriarch');
-    } else if (activeView === 'our-church/synod') {
-      setSubSection('synod');
-    } else if (activeView === 'our-church/history') {
-      setSubSection('history');
-    } else if (activeView === 'our-church/saints') {
-      setSubSection('saints');
-    } else if (activeView === 'our-church/dioceses') {
-      setSubSection('dioceses');
-    } else if (activeView === 'our-church') {
-      setSubSection('overview');
+    if (activeView === 'our-church') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [activeView]);

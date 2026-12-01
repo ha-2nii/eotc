@@ -63,7 +63,8 @@ export const EventsNearYouView: React.FC<EventsNearYouViewProps> = ({
     e.stopPropagation();
     setBookmarkedIds(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -72,7 +73,8 @@ export const EventsNearYouView: React.FC<EventsNearYouViewProps> = ({
     e.stopPropagation();
     setReminderIds(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };

@@ -26,10 +26,14 @@ import {
 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
+import { getChurchPublicUrl, getChurchSubdomainHost } from '../../utils/churchDomain';
 
 interface ChurchDetailViewProps {
   church: Church;
   onBack: () => void;
+  isStandaloneSite?: boolean;
+  onOpenPublicSite?: (church: Church) => void;
+  onDonateToChurch?: (church: Church) => void;
 }
 
 // Custom Leaflet marker pin for detail view
@@ -58,11 +62,20 @@ const churchDetailIcon = new L.DivIcon({
   popupAnchor: [0, -36],
 });
 
-export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBack }) => {
+export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({
+  church,
+  onBack,
+  isStandaloneSite = false,
+  onOpenPublicSite,
+  onDonateToChurch,
+}) => {
   const { setActiveView } = useLanguage();
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [selectedGalleryImage, setSelectedGalleryImage] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  const subdomainHost = getChurchSubdomainHost(church);
+  const publicUrl = getChurchPublicUrl(church);
 
   // Gallery Photos (5 high-res canonical photos matching the design)
   const galleryPhotos = [
@@ -120,7 +133,7 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
   ];
 
   const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
+    navigator.clipboard.writeText(publicUrl);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
@@ -131,7 +144,7 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
       {/* ═══════════════════════════════════════════════════════════════
           1. BREADCRUMBS & FULL-BLEED CHURCH HERO SECTION (1:1 with Design)
           ═══════════════════════════════════════════════════════════════ */}
-      <section className="relative text-white pt-24 pb-0 overflow-hidden bg-[#07241B]">
+      <section className={`relative text-white pb-0 overflow-hidden bg-[#07241B] ${isStandaloneSite ? 'pt-8' : 'pt-24'}`}>
         
         {/* Full-Bleed Photo Banner with Dark Forest Green Gradient on Left */}
         <div className="absolute inset-0">
@@ -147,20 +160,50 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
 
         <div className="max-w-[1580px] mx-auto px-6 sm:px-10 lg:px-12 relative z-10">
           
-          {/* Breadcrumbs Navigation */}
-          <div className="flex items-center gap-2 text-xs font-sans text-[#D1D5DB] pt-2 pb-6">
-            <button
-              onClick={onBack}
-              className="hover:text-[#E5C158] transition-colors cursor-pointer"
-            >
-              Churches
-            </button>
-            <span className="text-[#855B09]">›</span>
-            <span className="hover:text-white transition-colors">
-              {church.diocese || 'Addis Ababa Diocese'}
-            </span>
-            <span className="text-[#855B09]">›</span>
-            <span className="text-[#E5C158] font-semibold">{church.nameEnglish}</span>
+          {/* Breadcrumbs & Public Subdomain Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-sans text-[#D1D5DB] pt-2 pb-6">
+            {isStandaloneSite ? (
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-[#C8A84B]/40 px-3 py-1 text-[11px] font-mono text-[#E5C158]">
+                  <Globe className="w-3 h-3" />
+                  <span>{subdomainHost}</span>
+                </span>
+                <span className="text-stone-300">· {church.diocese}</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={onBack}
+                  className="hover:text-[#E5C158] transition-colors cursor-pointer"
+                >
+                  Churches
+                </button>
+                <span className="text-[#855B09]">›</span>
+                <span className="hover:text-white transition-colors">
+                  {church.diocese || 'Addis Ababa Diocese'}
+                </span>
+                <span className="text-[#855B09]">›</span>
+                <span className="text-[#E5C158] font-semibold">{church.nameEnglish}</span>
+              </div>
+            )}
+
+            {!isStandaloneSite && (
+              <button
+                onClick={() => {
+                  if (onOpenPublicSite) {
+                    onOpenPublicSite(church);
+                  } else {
+                    window.location.href = publicUrl;
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#C8A84B]/20 hover:bg-[#C8A84B]/35 border border-[#C8A84B]/60 px-3.5 py-1.5 text-[11px] font-mono font-bold text-[#E5C158] transition-colors cursor-pointer"
+                title={`Open standalone public page (${subdomainHost})`}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>{subdomainHost}</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-12">
@@ -247,7 +290,13 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
 
             {/* 4. Donate */}
             <button
-              onClick={() => setActiveView('give')}
+              onClick={() => {
+                if (onDonateToChurch) {
+                  onDonateToChurch(church);
+                } else {
+                  setActiveView('give');
+                }
+              }}
               className="py-4 px-4 flex items-center justify-center gap-2 text-stone-200 hover:text-[#E5C158] hover:bg-white/5 transition-colors text-center cursor-pointer"
             >
               <Heart className="w-4 h-4 text-[#E5C158] shrink-0" />
@@ -265,7 +314,7 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
       <main className="max-w-[1580px] mx-auto px-6 sm:px-10 lg:px-12 pt-12 space-y-12">
 
         {/* ── ROW 1: ABOUT THE CHURCH & PARISH CLERGY ──────────────── */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pb-10 border-b border-[#E7DFD1]">
+        <section id="church-about" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pb-10 border-b border-[#E7DFD1]">
           
           {/* Left: About the Church */}
           <div className="lg:col-span-7 space-y-4">
@@ -330,7 +379,7 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
 
 
         {/* ── ROW 2: LITURGICAL SCHEDULE & OUR SERVICES ─────────────── */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pb-10 border-b border-[#E7DFD1]">
+        <section id="church-schedule" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pb-10 border-b border-[#E7DFD1]">
           
           {/* Left: Liturgical Schedule */}
           <div className="lg:col-span-7 space-y-4">
@@ -384,7 +433,7 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
 
 
         {/* ── ROW 3: CONTACT INFORMATION & LOCATION MAP VIEW ───────── */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pb-10 border-b border-[#E7DFD1]">
+        <section id="church-contact" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pb-10 border-b border-[#E7DFD1]">
           
           {/* Left: Contact Information */}
           <div className="lg:col-span-5 space-y-5">
@@ -412,19 +461,40 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
 
               <div className="flex items-center gap-3">
                 <Globe className="w-4 h-4 text-[#855B09] shrink-0" />
-                <a href={church.website || 'https://eotc.org.et'} target="_blank" rel="noreferrer" className="text-[#855B09] hover:underline">
-                  {church.website || 'https://eotc.org.et'}
+                <a
+                  href={publicUrl}
+                  onClick={(e) => {
+                    if (!isStandaloneSite && onOpenPublicSite) {
+                      e.preventDefault();
+                      onOpenPublicSite(church);
+                    }
+                  }}
+                  className="text-[#855B09] hover:underline font-mono text-xs sm:text-sm"
+                >
+                  https://{subdomainHost}
                 </a>
               </div>
             </div>
 
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#D5C9B3] hover:border-[#855B09] text-xs font-bold font-sans text-[#855B09] shadow-2xs transition-colors cursor-pointer"
-            >
-              {copiedLink ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Share2 className="w-3.5 h-3.5" />}
-              <span>{copiedLink ? 'Link Copied!' : 'Share Parish Details'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                onClick={handleShare}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#D5C9B3] hover:border-[#855B09] text-xs font-bold font-sans text-[#855B09] shadow-2xs transition-colors cursor-pointer"
+              >
+                {copiedLink ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Share2 className="w-3.5 h-3.5" />}
+                <span>{copiedLink ? 'Public Link Copied!' : 'Share Parish Page'}</span>
+              </button>
+
+              {!isStandaloneSite && onOpenPublicSite && (
+                <button
+                  onClick={() => onOpenPublicSite(church)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0B3B2B] hover:bg-[#0e4a36] text-xs font-bold font-sans text-[#E5C158] shadow-2xs transition-colors cursor-pointer"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Open Public Site</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Right: Embedded Interactive Map */}
@@ -457,7 +527,7 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
 
 
         {/* ── ROW 4: GALLERY ────────────────────────────────────────── */}
-        <section className="space-y-4 pb-10 border-b border-[#E7DFD1]">
+        <section id="church-gallery" className="scroll-mt-24 space-y-4 pb-10 border-b border-[#E7DFD1]">
           <h3 className="text-xs font-mono font-bold tracking-[0.2em] text-[#855B09] uppercase">
             GALLERY
           </h3>
@@ -486,7 +556,7 @@ export const ChurchDetailView: React.FC<ChurchDetailViewProps> = ({ church, onBa
 
 
         {/* ── ROW 5: UPCOMING EVENTS & 4 KEY STATS BOX ─────────────── */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <section id="church-events" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           
           {/* Left: Upcoming Events */}
           <div className="lg:col-span-6 space-y-4">

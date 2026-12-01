@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import { useLanguage } from '../components/layout/LanguageContext';
 import {
@@ -26,22 +26,21 @@ export const NewsView: React.FC = () => {
 
   /* ── Active Sub-section ── */
   type NewsSection = 'hub' | 'announcements' | 'pan-orthodox' | 'magazine' | 'newsletter';
-  const [currentSection, setCurrentSection] = useState<NewsSection>('hub');
+  const resolveNewsSection = (view: string): NewsSection => {
+    if (view === 'news/announcements' || view === 'news/eotc') return 'announcements';
+    if (view === 'news/pan-orthodox' || view === 'news/orthodox') return 'pan-orthodox';
+    if (view === 'news/magazine') return 'magazine';
+    if (view === 'news/newsletter') return 'newsletter';
+    return 'hub';
+  };
 
-  /* ── Sync with activeView route ── */
-  useEffect(() => {
-    if (activeView === 'news') {
-      setCurrentSection('hub');
-    } else if (activeView === 'news/announcements' || activeView === 'news/eotc') {
-      setCurrentSection('announcements');
-    } else if (activeView === 'news/pan-orthodox' || activeView === 'news/orthodox') {
-      setCurrentSection('pan-orthodox');
-    } else if (activeView === 'news/magazine') {
-      setCurrentSection('magazine');
-    } else if (activeView === 'news/newsletter') {
-      setCurrentSection('newsletter');
-    }
-  }, [activeView]);
+  const [currentSection, setCurrentSection] = useState<NewsSection>(() => resolveNewsSection(activeView));
+  const [prevActiveView, setPrevActiveView] = useState(activeView);
+
+  if (prevActiveView !== activeView) {
+    setPrevActiveView(activeView);
+    setCurrentSection(resolveNewsSection(activeView));
+  }
 
   /* ── Modals & Selected Items ── */
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);

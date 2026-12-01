@@ -199,8 +199,6 @@ const TODAY_RESOURCES = [
 
 export const LiturgicalTextsView: React.FC<LiturgicalTextsViewProps> = ({
   onOpenItem,
-  onOpenPrayerBook: _onOpenPrayerBook,
-  onOpenBible: _onOpenBible,
 }) => {
   const { language, setActiveTrackId, activeTrackId } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');

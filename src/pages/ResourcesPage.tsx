@@ -47,10 +47,24 @@ import {
 
 type ResourceSubTab = 'hub' | 'calendar' | 'fasting' | 'sermons' | 'mezmur' | 'chant-stand';
 
+function resolveResourceSubTab(view: string): ResourceSubTab {
+  if (view === 'resources/calendar') return 'calendar';
+  if (view === 'resources/fasting') return 'fasting';
+  if (view === 'resources/sermons') return 'sermons';
+  if (view === 'resources/mezmur') return 'mezmur';
+  if (view === 'resources/chant-stand') return 'chant-stand';
+  return 'hub';
+}
+
 export const ResourcesView: React.FC = () => {
   const { activeView, setActiveTrackId, language } = useLanguage();
 
-  const [subTab, setSubTab] = useState<ResourceSubTab>('hub');
+  const [subTab, setSubTab] = useState<ResourceSubTab>(() => resolveResourceSubTab(activeView));
+  const [prevActiveView, setPrevActiveView] = useState(activeView);
+  if (prevActiveView !== activeView) {
+    setPrevActiveView(activeView);
+    setSubTab(resolveResourceSubTab(activeView));
+  }
   const [selectedChantId, setSelectedChantId] = useState<string>('sunday-qidase');
   const [selectedSectionIndex, setSelectedSectionIndex] = useState<number>(0);
   const [fontSizePx, setFontSizePx] = useState<number>(28);
@@ -84,7 +98,6 @@ export const ResourcesView: React.FC = () => {
   // Handle service audio playback
   useEffect(() => {
     if (isChantAudioPlaying) {
-      setChantAudioProgress(0);
       if (chantAudioIntervalRef.current) clearInterval(chantAudioIntervalRef.current);
       chantAudioIntervalRef.current = setInterval(() => {
         setChantAudioProgress((prev) => {
@@ -111,15 +124,8 @@ export const ResourcesView: React.FC = () => {
   ];
   const currentMonth = MONTHS[calMonth];
 
-  // Sync route with activeView
   useEffect(() => {
-    if (activeView === 'resources/calendar') setSubTab('calendar');
-    else if (activeView === 'resources/fasting') setSubTab('fasting');
-    else if (activeView === 'resources/sermons') setSubTab('sermons');
-    else if (activeView === 'resources/mezmur') setSubTab('mezmur');
-    else if (activeView === 'resources/chant-stand') setSubTab('chant-stand');
-    else if (activeView === 'resources' || activeView === 'orthodox-resources') {
-      setSubTab('hub');
+    if (activeView === 'resources' || activeView === 'orthodox-resources') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [activeView]);
@@ -812,7 +818,10 @@ export const ResourcesView: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2.5">
                 {activeService.audioUrl && (
                   <button
-                    onClick={() => setIsChantAudioPlaying(!isChantAudioPlaying)}
+                    onClick={() => {
+                      if (!isChantAudioPlaying) setChantAudioProgress(0);
+                      setIsChantAudioPlaying(!isChantAudioPlaying);
+                    }}
                     className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all ${
                       isChantAudioPlaying
                         ? 'bg-[#800020] text-white animate-pulse'
@@ -959,7 +968,7 @@ export const ResourcesView: React.FC = () => {
                 ].map((langOpt) => (
                   <button
                     key={langOpt.id}
-                    onClick={() => setChantLangMode(langOpt.id as any)}
+                    onClick={() => setChantLangMode(langOpt.id as 'geez-only' | 'bilingual' | 'trilingual')}
                     className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                       chantLangMode === langOpt.id
                         ? 'bg-[#C8A84B] text-[#1A2C1C] shadow-sm'
@@ -980,7 +989,7 @@ export const ResourcesView: React.FC = () => {
                 ].map((th) => (
                   <button
                     key={th.id}
-                    onClick={() => setChantTheme(th.id as any)}
+                    onClick={() => setChantTheme(th.id as 'parchment' | 'dark' | 'white')}
                     className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                       chantTheme === th.id
                         ? 'bg-[#1A2C1C] text-[#C8A84B] shadow-sm'
@@ -1777,7 +1786,7 @@ export const ResourcesView: React.FC = () => {
                   <span className="text-xs text-[#6B7280]">Sort by:</span>
                   <select
                     value={sermonSortBy}
-                    onChange={(e) => setSermonSortBy(e.target.value as any)}
+                    onChange={(e) => setSermonSortBy(e.target.value as 'Newest' | 'Most Popular' | 'Oldest')}
                     className="bg-white border border-[#E6DFD1] text-xs font-semibold text-[#2C1D07] py-2 px-3 rounded-xl focus:outline-none focus:border-[#C8A84B] shadow-xs cursor-pointer"
                   >
                     <option value="Newest">Newest</option>

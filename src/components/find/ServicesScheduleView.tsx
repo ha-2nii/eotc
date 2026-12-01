@@ -518,7 +518,7 @@ export const ServicesScheduleView: React.FC<ServicesScheduleViewProps> = ({
               ].map(tab => (
                 <button
                   key={tab.id}
-                  onClick={() => setTimeRange(tab.id as any)}
+                  onClick={() => setTimeRange(tab.id as 'all' | 'today' | 'this_week' | 'this_month')}
                   className={`px-3.5 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
                     timeRange === tab.id
                       ? 'bg-[#0E281F] text-white font-bold'

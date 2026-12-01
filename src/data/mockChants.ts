@@ -1008,4 +1008,4 @@ export const DIGITAL_CHANT_SERVICES: Record<string, ChantService> = {
 };
 
 // Also export MOCK_CHANTS legacy compatibility alias
-export const MOCK_CHANTS: Record<string, any> = DIGITAL_CHANT_SERVICES;
+export const MOCK_CHANTS = DIGITAL_CHANT_SERVICES;

@@ -18,6 +18,7 @@ export interface ServiceScheduleItem {
 
 export interface Church {
   id: string;
+  slug: string;
   nameAmharic: string;
   nameEnglish: string;
   tabotPatron: string;
@@ -45,6 +46,49 @@ export interface Church {
 const IMG1 = 'https://images.unsplash.com/photo-1548625361-1858548972b2?auto=format&fit=crop&q=80&w=800';
 const IMG2 = 'https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&q=80&w=800';
 const IMG3 = 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&q=80&w=800';
+
+const CHURCH_SLUGS: Record<string, string> = {
+  c1: 'holytrinity',
+  c2: 'stmary-entoto',
+  c3: 'stmichael-bole',
+  c4: 'stgabriel-bole',
+  c5: 'stjohn-kazanchis',
+  c6: 'stgeorge-piazza',
+  c7: 'teklehaymanot-aa',
+  c8: 'stmichael-bishoftu',
+  c9: 'debrebirhan-gondar',
+  c10: 'stgeorge-gondar',
+  c11: 'betegiyorgis-lalibela',
+  c12: 'betemaryam-lalibela',
+  c13: 'axum-zion',
+  c14: 'stgeorge-bahirdar',
+  c15: 'debremaryam-tana',
+  c16: 'stmichael-hawassa',
+  c17: 'stgeorge-mekelle',
+  c18: 'debrelibanos',
+  c19: 'stgeorge-diredawa',
+  c20: 'debreselam-dc',
+  c21: 'losangeles',
+  c22: 'seattle',
+  c23: 'stmary-london',
+  c24: 'stockholm',
+  c25: 'frankfurt',
+  c26: 'dubai',
+  c27: 'nairobi',
+  c28: 'debreselam-toronto',
+  c29: 'debreganet-melbourne',
+  c30: 'stmary-dallas',
+  c31: 'stmichael-manchester',
+  c32: 'stgeorge-calgary',
+  c33: 'holytrinity-geneva',
+};
+
+function toSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 export const MOCK_CHURCHES: Church[] = [
   /* ── ADDIS ABABA ───────────────────────────────────────────── */
@@ -626,6 +670,7 @@ export const MOCK_CHURCHES: Church[] = [
   }
 ].map((c): Church => ({
   ...c,
+  slug: CHURCH_SLUGS[c.id] || toSlug(c.nameEnglish),
   churchType: (c.churchType || 'Parish') as ChurchType,
   clergyList: c.clergyList || [
     { name: 'Abba Melake Selam', nameAmharic: 'መልአከ ሰላም', role: 'Parish Priest (ቀሲስ)', roleAmharic: 'የደብር አስተዳዳሪ' },
