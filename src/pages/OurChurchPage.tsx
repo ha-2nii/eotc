@@ -2098,7 +2098,7 @@ export const OurChurchView: React.FC = () => {
 
               {/* The 4 Non-Confusion Affirmations */}
               <div className="bg-white/90 backdrop-blur-sm p-6 rounded-2xl border border-[#E6DFD1] space-y-4">
-                <h3 className="font-bold text-[#2C1D07] text-sm uppercase tracking-wider text-[#855B09]">
+                <h3 className="font-bold text-sm uppercase tracking-wider text-[#855B09]">
                   The Four Indivisible Confessions of Union (አራቱ የተዋሕዶ መሠረቶች):
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">

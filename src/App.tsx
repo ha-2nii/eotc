@@ -12,6 +12,7 @@ import { GivingView } from './pages/GivingPage';
 import { AcademyView } from './pages/AcademyPage';
 import { NewsView } from './pages/NewsPage';
 import { OurChurchView } from './pages/OurChurchPage';
+import { HirarchyView } from './pages/HirarchyPage';
 
 import { AuthModal } from './components/modals/AuthModal';
 import { ParishAdminModal } from './components/modals/ParishAdminModal';
@@ -32,6 +33,7 @@ const AppContent: React.FC = () => {
         {activeView.startsWith('academy') && <AcademyView />}
         {activeView.startsWith('news') && <NewsView />}
         {activeView.startsWith('our-church') && <OurChurchView />}
+        {activeView === 'hirarchy' && <HirarchyView />}
       </main>
 
       <Footer />

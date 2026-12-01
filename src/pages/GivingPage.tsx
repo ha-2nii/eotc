@@ -18,8 +18,8 @@ import {
   TrendingUp, BarChart3,
   Building, BookOpen,
   Mail, Phone, MapPin, Calendar,
-  Info, Coins, Settings,
-  MessageSquare
+  Info, Coins,
+  MessageSquare, Share2, Play, Pause, MoreVertical
 } from 'lucide-react';
 
 export const GivingView: React.FC = () => {
@@ -67,10 +67,28 @@ export const GivingView: React.FC = () => {
 
   /* ── Search & Filter states ── */
   const [campaignSearch, setCampaignSearch] = useState('');
-  const [campaignCategory, setCampaignCategory] = useState<string>('ALL');
+  const [campaignCategory, setCampaignCategory] = useState<string>('For You');
   const [churchSearch, setChurchSearch] = useState('');
   const [churchDioceseFilter, setChurchDioceseFilter] = useState('ALL');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [shareToast, setShareToast] = useState<string | null>(null);
+
+  /* ── Share Campaign Helper ── */
+  const handleShare = (camp: (typeof MOCK_CAMPAIGNS)[0]) => {
+    const url = `${window.location.origin}/#give/campaigns/${camp.slug}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => {
+        setShareToast(`Link for "${camp.titleEnglish}" copied to clipboard!`);
+        setTimeout(() => setShareToast(null), 3000);
+      }).catch(() => {
+        setShareToast(`Campaign: ${camp.titleEnglish}`);
+        setTimeout(() => setShareToast(null), 3000);
+      });
+    } else {
+      setShareToast(`Campaign: ${camp.titleEnglish}`);
+      setTimeout(() => setShareToast(null), 3000);
+    }
+  };
 
   /* ── Campaign detail helper ── */
   const currentCampaign = useMemo(() => {
@@ -151,14 +169,13 @@ This official receipt is eligible for charitable tax deduction.`;
   /* ── Filtered Campaigns ── */
   const filteredCampaigns = useMemo(() => {
     return MOCK_CAMPAIGNS.filter((c) => {
-      const matchCat = campaignCategory === 'ALL' || c.category === campaignCategory;
       const matchQuery =
         c.titleEnglish.toLowerCase().includes(campaignSearch.toLowerCase()) ||
         c.titleAmharic.toLowerCase().includes(campaignSearch.toLowerCase()) ||
         c.description.toLowerCase().includes(campaignSearch.toLowerCase());
-      return matchCat && matchQuery;
+      return matchQuery;
     });
-  }, [campaignCategory, campaignSearch]);
+  }, [campaignSearch]);
 
   /* ── Filtered Churches for Giving ── */
   const filteredChurches = useMemo(() => {
@@ -584,34 +601,75 @@ This official receipt is eligible for charitable tax deduction.`;
       )}
 
       {/* ───────────────────────────────────────────────────────────
-          VIEW C: CAUSES & GIVING DIRECTORY (/give/causes)
+          VIEW C: CAUSES & GIVING DIRECTORY (/give/causes) - FULL WIDTH
       ─────────────────────────────────────────────────────────── */}
       {currentSection === 'causes' && (
-        <div className="animate-fadeIn w-full flex pt-[72px] sm:pt-[80px] min-h-screen bg-[#FBF9F4] m-0 p-0">
-          {/* ══ COMPACT DARK FOREST GREEN SIDEBAR ══ */}
-          <aside
-            className="w-[220px] shrink-0 flex flex-col sticky top-[72px] sm:top-[80px] overflow-y-auto border-r border-white/10 z-20 left-0"
-            style={{ height: 'calc(100vh - 80px)', background: 'linear-gradient(180deg, #1A2C1C 0%, #0F1A10 100%)' }}
-          >
-            {/* Back Link */}
-            <button
-              onClick={() => setCurrentSection('hub')}
-              className="mx-3 mt-4 mb-1.5 flex items-center gap-1.5 text-[11px] text-[#C8A84B] hover:text-[#E5C368] font-semibold transition-colors cursor-pointer"
-            >
-              <ArrowRight className="w-3 h-3 rotate-180 shrink-0" />
-              <span>Back to Giving Hub</span>
-            </button>
+        <div className="animate-fadeIn w-full min-h-screen bg-[#FBF9F4] pt-[84px] sm:pt-[96px] pb-20">
+          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
-            {/* Causes Nav */}
-            <nav className="px-2 pt-3 space-y-0.5">
-              <div className="px-2 pb-1 text-[8.5px] font-black uppercase tracking-widest text-white/35">
-                Causes & Initiatives
+            {/* Top Navigation & Breadcrumb */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E6DFD1]">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setCurrentSection('hub')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#855B09] border border-[#E6DFD1] hover:bg-stone-50 hover:text-[#5C3E06] transition shadow-sm cursor-pointer"
+                >
+                  <ArrowRight className="w-3.5 h-3.5 rotate-180" />
+                  <span>{language === 'am' ? 'ወደ ዋናው ማዕከል ተመለስ' : 'Back to Giving Hub'}</span>
+                </button>
+                <span className="text-stone-300">/</span>
+                <span className="text-xs font-semibold text-stone-500">
+                  {language === 'am' ? 'የበረከትና የልገሳ ዘርፎች' : 'Causes & Initiatives'}
+                </span>
               </div>
+
+              {/* Need Assistance Quick Contact */}
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => alert('EOTC Donor Desk: info@eotc-stewardship.org')}
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-stone-600 hover:text-[#855B09] transition cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-[#C8A84B]" />
+                  <span>{language === 'am' ? 'ድጋፍ ይፈልጋሉ?' : 'Need Assistance?'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Header Title & Search Row */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#855B09]">
+                  {language === 'am' ? 'የቅድስት ቤተ ክርስቲያን ተልዕኮ' : 'Faithful Stewardship'}
+                </span>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#2C1D07] font-serif mt-1">
+                  {language === 'am' ? 'የበረከትና የልገሳ ማዕከል' : 'Explore Causes & Initiatives'}
+                </h1>
+                <p className="text-xs sm:text-sm text-[#6B7280] mt-1.5 max-w-2xl leading-relaxed">
+                  {language === 'am'
+                    ? 'የቅድስት ቤተ ክርስቲያንን ተልዕኮ ይደግፉ፤ ገዳማትን፣ አጥቢያዎችንና ወቅታዊ የልማት ፕሮጀክቶችን ያግዙ።'
+                    : 'Support Holy Synod sanctioned causes across active relief campaigns, ancient monastery sustenance, parish projects, and general mission funds.'}
+                </p>
+              </div>
+
+              <div className="relative w-full md:w-80 shrink-0">
+                <Search className="w-4 h-4 text-[#855B09] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder={language === 'am' ? 'ዘመቻዎችን፣ ገዳማትን ይፈልጉ...' : 'Search campaigns, monasteries...'}
+                  value={campaignSearch}
+                  onChange={(e) => setCampaignSearch(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-[#E6DFD1] text-xs focus:outline-none focus:border-[#C8A84B] bg-white shadow-sm"
+                />
+              </div>
+            </div>
+
+            {/* Horizontal Causes Tabs */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#E6DFD1]">
               {([
-                { id: 'campaigns',   labelEn: 'Active Campaigns',    icon: Target,     count: `${MOCK_CAMPAIGNS.length}` },
-                { id: 'monasteries', labelEn: 'Adopt a Monastery',   icon: Landmark,   count: `${MOCK_MONASTERIES.length}` },
-                { id: 'parishes',    labelEn: 'Give to a Parish',    icon: ChurchIcon, count: `${MOCK_CHURCHES.length}+` },
-                { id: 'general',     labelEn: 'General Church Fund', icon: Building,   count: '5 Pillars' },
+                { id: 'campaigns',   labelEn: 'Active Campaigns',    labelAm: 'ወቅታዊ ዘመቻዎች',  icon: Target,     count: `${MOCK_CAMPAIGNS.length}` },
+                { id: 'monasteries', labelEn: 'Adopt a Monastery',   labelAm: 'ገዳማትን ይደግፉ',   icon: Landmark,   count: `${MOCK_MONASTERIES.length}` },
+                { id: 'parishes',    labelEn: 'Give to a Parish',    labelAm: 'አጥቢያ አብያተ ክርስቲያናት', icon: ChurchIcon, count: `${MOCK_CHURCHES.length}+` },
+                { id: 'general',     labelEn: 'General Church Fund', labelAm: 'አጠቃላይ ፈንድ', icon: Building,   count: '5 Pillars' },
               ] as const).map((tab) => {
                 const Icon = tab.icon;
                 const isActive = causesTab === tab.id;
@@ -619,110 +677,20 @@ This official receipt is eligible for charitable tax deduction.`;
                   <button
                     key={tab.id}
                     onClick={() => setCausesTab(tab.id)}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[11.5px] font-semibold transition-all cursor-pointer text-left group ${
-                      isActive ? 'bg-[#C8A84B] text-[#1A2C1C] font-bold shadow-sm' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                    className={`flex items-center gap-2.5 px-4 sm:px-5 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                      isActive
+                        ? 'bg-[#06382D] text-white shadow-md'
+                        : 'bg-white text-stone-600 hover:bg-stone-50 border border-[#E6DFD1]'
                     }`}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#1A2C1C]' : 'text-white/50 group-hover:text-white'}`} />
-                      <span className="truncate">{tab.labelEn}</span>
-                    </div>
-                    <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-mono shrink-0 ml-1 ${
-                      isActive ? 'bg-black/20 text-[#1A2C1C] font-bold' : 'bg-white/10 text-white/60'
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-[#E5C158]' : 'text-stone-400'}`} />
+                    <span>{language === 'am' ? tab.labelAm : tab.labelEn}</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
+                      isActive ? 'bg-white/20 text-[#E5C158]' : 'bg-stone-100 text-stone-500'
                     }`}>{tab.count}</span>
                   </button>
                 );
               })}
-            </nav>
-
-            {/* Divider */}
-            <div className="mx-3 my-2.5 border-t border-white/10" />
-
-            {/* Secondary Links */}
-            <nav className="px-2 space-y-0.5">
-              {([
-                { label: 'My Giving',             icon: Heart,         tab: 'my_giving'  },
-                { label: 'Pledges & Commitments', icon: ShieldCheck,   tab: 'pledges'    },
-                { label: 'Giving History',         icon: Clock,         tab: 'my_giving'  },
-                { label: 'Documents & Receipts',  icon: FileText,      tab: 'documents'  },
-                { label: 'Support & Help',         icon: MessageSquare, tab: 'overview'   },
-                { label: 'Settings',              icon: Settings,      tab: 'settings'   },
-              ] as const).map(({ label, icon: Icon, tab }) => (
-                <button
-                  key={label}
-                  onClick={() => { setCurrentSection('account'); setDonorTab(tab as any); }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-white/60 hover:bg-white/10 hover:text-white transition-all cursor-pointer text-left"
-                >
-                  <Icon className="w-3.5 h-3.5 shrink-0 text-white/40" />
-                  <span className="truncate">{label}</span>
-                </button>
-              ))}
-            </nav>
-
-            <div className="flex-1 min-h-3" />
-
-            {/* Need Assistance Card */}
-            <div className="mx-2.5 mb-2.5 rounded-xl border border-[#C8A84B]/25 bg-[#C8A84B]/10 p-3 space-y-1.5">
-              <div className="flex items-center gap-1.5">
-                <div className="w-5 h-5 rounded-full bg-[#C8A84B]/20 flex items-center justify-center shrink-0">
-                  <MessageSquare className="w-2.5 h-2.5 text-[#C8A84B]" />
-                </div>
-                <h4 className="text-[10.5px] font-black text-white">Need Assistance?</h4>
-              </div>
-              <p className="text-[9px] text-white/50 leading-relaxed">Our stewardship team is here to help you.</p>
-              <button
-                onClick={() => alert('EOTC Donor Desk: info@eotc-stewardship.org')}
-                className="w-full py-1.5 px-2.5 rounded-lg bg-[#C8A84B] hover:bg-[#D4AF37] text-[#1A2C1C] text-[9.5px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-sm"
-              >
-                <span>Contact Secretariat</span>
-                <ArrowRight className="w-2.5 h-2.5" />
-              </button>
-            </div>
-
-            {/* Church Silhouette Watermark */}
-            <div className="pb-2 px-3 opacity-[0.08] pointer-events-none select-none flex justify-center">
-              <svg viewBox="0 0 160 80" className="w-full max-w-[120px]" fill="white">
-                <rect x="72" y="0" width="3" height="10" rx="1.5"/>
-                <rect x="65" y="8" width="17" height="2" rx="1"/>
-                <rect x="62" y="10" width="23" height="24" rx="3"/>
-                <rect x="69" y="34" width="9" height="44" rx="1.5"/>
-                <rect x="14" y="26" width="2" height="7" rx="1"/>
-                <rect x="10" y="32" width="9" height="14" rx="2"/>
-                <rect x="13" y="46" width="5" height="32" rx="1"/>
-                <rect x="130" y="26" width="2" height="7" rx="1"/>
-                <rect x="126" y="32" width="9" height="14" rx="2"/>
-                <rect x="129" y="46" width="5" height="32" rx="1"/>
-                <rect x="0" y="76" width="160" height="4" rx="2"/>
-              </svg>
-            </div>
-          </aside>
-
-          {/* ══ MAIN CONTENT ══ */}
-          <div className="flex-1 min-w-0 p-6 sm:p-8 lg:p-10 space-y-7 bg-[#FBF9F4]">
-
-            {/* Top Hub Bar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#E6DFD1]">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#2C1D07] font-serif">
-                  {language === 'am' ? 'የበረከትና የልገሳ ማዕከል' : 'Welcome to Giving Hub'}
-                </h1>
-                <p className="text-xs text-[#6B7280] mt-0.5">
-                  {language === 'am' ? 'የቅድስት ቤተ ክርስቲያንን ተልዕኮ ይደግፉ፤ ዘላለማዊ በረከት ያግኙ።' : 'Support the mission of the Holy Church and make an eternal impact.'}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="relative w-full sm:w-72">
-                  <Search className="w-4 h-4 text-[#855B09] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search campaigns, causes..."
-                    value={campaignSearch}
-                    onChange={(e) => setCampaignSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 rounded-full border border-[#E6DFD1] text-xs focus:outline-none focus:border-[#C8A84B] bg-white shadow-sm"
-                  />
-                </div>
-              </div>
             </div>
 
             {/* ── Active Campaigns Tab ── */}
@@ -750,98 +718,138 @@ This official receipt is eligible for charitable tax deduction.`;
                   </div>
                 </div>
 
-                {/* Category Filter Pills */}
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['ALL', 'Heritage Restoration', 'Education & Archive', 'Community Support', 'Humanitarian Relief'].map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setCampaignCategory(cat)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                        campaignCategory === cat
-                          ? 'bg-[#1A2C1C] text-[#C8A84B] shadow-sm'
-                          : 'bg-white text-[#6B7280] hover:text-[#2C1D07] border border-[#E6DFD1]'
-                      }`}
-                    >
-                      {cat === 'ALL' ? 'All Categories' : cat}
-                    </button>
-                  ))}
-                </div>
 
-                {/* Full-width Horizontal Campaign Cards */}
-                <div className="space-y-4">
+
+                {/* ══ 4-COLUMN VIDEO CAMPAIGN CARDS GRID ══ */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 pt-2">
                   {filteredCampaigns.map((camp) => {
                     const pct = Math.round((camp.raisedAmountETB / camp.targetAmountETB) * 100);
                     return (
                       <div
                         key={camp.id}
-                        className="bg-white rounded-2xl border border-[#E6DFD1] hover:border-[#C8A84B] shadow-sm hover:shadow-md transition-all p-4 sm:p-5 flex flex-col lg:flex-row gap-5 items-stretch justify-between group"
+                        className="rounded-3xl border border-stone-800/80 bg-[#141716] p-4 flex flex-col justify-between hover:border-[#C8A84B]/60 transition-all duration-300 shadow-xl group"
                       >
-                        {/* Left: Campaign Image */}
-                        <div className="relative w-full lg:w-72 xl:w-80 h-48 lg:h-auto min-h-[180px] rounded-xl overflow-hidden shrink-0">
-                          <img
-                            src={camp.image}
-                            alt={camp.titleEnglish}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                          <div className="absolute top-2.5 left-2.5">
-                            <span className="bg-[#FAF8F3]/90 text-[#855B09] text-[9px] font-bold uppercase px-2.5 py-0.5 rounded-full backdrop-blur-sm border border-[#E6DFD1]">
-                              {camp.category}
+                        {/* ── Top: Short Video Player with Overlays ── */}
+                        <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-black/60 mb-3.5 select-none">
+                          {camp.videoUrl ? (
+                            <video
+                              src={camp.videoUrl}
+                              poster={camp.image}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-pointer"
+                              loop
+                              muted
+                              playsInline
+                              onMouseEnter={(e) => {
+                                e.currentTarget.play().catch(() => {});
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.pause();
+                                e.currentTarget.currentTime = 0;
+                              }}
+                              onClick={() => {
+                                setSelectedCampaignSlug(camp.slug);
+                                setCurrentSection('campaign_detail');
+                              }}
+                            />
+                          ) : (
+                            <img
+                              src={camp.image}
+                              alt={camp.titleEnglish}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-pointer"
+                              onClick={() => {
+                                setSelectedCampaignSlug(camp.slug);
+                                setCurrentSection('campaign_detail');
+                              }}
+                            />
+                          )}
+
+                          {/* Top Right Duration & Menu */}
+                          <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5 z-10 pointer-events-auto">
+                            <span className="bg-black/75 backdrop-blur-md text-[10px] font-mono font-bold px-2 py-0.5 rounded text-white/90 shadow">
+                              {camp.videoDuration || '0:30'}
+                            </span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleShare(camp);
+                              }}
+                              className="text-white/80 hover:text-white p-0.5 transition cursor-pointer"
+                              title="Share"
+                            >
+                              <MoreVertical className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          {/* Center Play Indicator on Hover */}
+                          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none bg-black/25">
+                            <div className="w-10 h-10 rounded-full bg-black/70 backdrop-blur-md flex items-center justify-center text-white shadow-lg border border-white/20">
+                              <Play className="w-4 h-4 fill-current translate-x-0.5 text-[#E5C158]" />
+                            </div>
+                          </div>
+
+                          {/* Bottom Left Category Badge */}
+                          <div className="absolute bottom-2.5 left-2.5 z-10">
+                            <span className={`text-[9px] font-black uppercase px-2.5 py-0.5 rounded tracking-wider shadow-md ${camp.badgeBgColor || 'bg-[#855B09] text-[#FFDF80]'}`}>
+                              {camp.categoryBadge || camp.category}
                             </span>
                           </div>
                         </div>
 
-                        {/* Center: Details */}
-                        <div className="flex-1 min-w-0 flex flex-col justify-between space-y-2.5 py-1">
-                          <div className="space-y-1.5">
-                            <div className="text-[11px] font-bold text-[#855B09] font-geez">{camp.titleAmharic}</div>
-                            <h3 className="text-base sm:text-lg font-bold text-[#2C1D07] font-serif leading-snug">
+                        {/* ── Center: Title & Raised Progress ── */}
+                        <div className="space-y-3 flex-1 flex flex-col justify-between">
+                          <div>
+                            <h3
+                              onClick={() => {
+                                setSelectedCampaignSlug(camp.slug);
+                                setCurrentSection('campaign_detail');
+                              }}
+                              className="font-serif text-[15px] font-bold text-white line-clamp-2 leading-snug cursor-pointer hover:text-[#E5C368] transition-colors"
+                            >
                               {camp.titleEnglish}
                             </h3>
-                            <p className="text-xs text-[#6B7280] line-clamp-2 leading-relaxed">
-                              {camp.description}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-4 text-[11px] text-[#6B7280] font-medium pt-1">
-                            <span className="flex items-center gap-1 font-mono">⏳ {camp.daysRemaining} days remaining</span>
-                            <span className="flex items-center gap-1">👥 {camp.donorsCount.toLocaleString()} Devout Donors</span>
-                          </div>
-                        </div>
-
-                        {/* Right: Funding & Action Column */}
-                        <div className="w-full lg:w-64 xl:w-72 shrink-0 flex flex-col justify-between space-y-3 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[#E6DFD1] lg:pl-5">
-                          <div className="space-y-1.5">
-                            <div className="text-base font-bold text-[#2C1D07] font-mono">
-                              ETB {camp.raisedAmountETB.toLocaleString()}
-                            </div>
-                            <div className="text-[11px] text-[#6B7280]">
-                              raised of ETB {camp.targetAmountETB.toLocaleString()} goal
-                            </div>
-                            <div className="w-full bg-[#FAF8F3] h-2 rounded-full overflow-hidden border border-[#E6DFD1] mt-1.5">
-                              <div
-                                className="bg-[#C8A84B] h-full rounded-full transition-all"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                            <div className="text-[10px] text-[#855B09] font-bold font-mono">
-                              {pct}% Funded
+                            <div className="text-[11px] text-[#C8A84B] font-geez line-clamp-1 mt-0.5">
+                              {camp.titleAmharic}
                             </div>
                           </div>
 
-                          <div className="space-y-2 pt-1">
+                          {/* Raised & Target Metrics */}
+                          <div className="space-y-1.5 pt-1">
+                            <div className="text-xs font-bold text-white font-mono">
+                              ETB {camp.raisedAmountETB.toLocaleString()}{' '}
+                              <span className="text-white/45 text-[11px] font-normal font-sans">raised</span>
+                            </div>
+                            <div className="text-[11px] text-white/45">
+                              of ETB {camp.targetAmountETB.toLocaleString()} goal
+                            </div>
+
+                            {/* Progress Bar & Percentage */}
+                            <div className="flex items-center gap-2.5 pt-1">
+                              <div className="flex-1 bg-white/10 h-1.5 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full rounded-full transition-all duration-500"
+                                  style={{
+                                    width: `${Math.min(pct, 100)}%`,
+                                    backgroundColor: camp.accentColor || '#C8A84B'
+                                  }}
+                                />
+                              </div>
+                              <span className="text-[11px] font-mono font-bold text-white/70 shrink-0">
+                                {pct}%
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* ── Bottom: Share Button ── */}
+                          <div className="pt-2">
                             <button
-                              onClick={() => openDonationModal(camp.titleEnglish, 2000)}
-                              className="w-full py-2.5 rounded-xl bg-[#C8A84B] hover:bg-[#D4AF37] text-[#1A2C1C] text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleShare(camp);
+                              }}
+                              className="w-full py-2.5 rounded-full border border-white/20 bg-white/5 hover:bg-white/15 text-white/90 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm active:scale-[0.98]"
                             >
-                              <Heart className="w-3.5 h-3.5 fill-current" />
-                              <span>Donate Now</span>
-                            </button>
-                            <button
-                              onClick={() => { setSelectedCampaignSlug(camp.slug); setCurrentSection('campaign_detail'); }}
-                              className="w-full py-2 rounded-xl border border-[#E6DFD1] hover:border-[#C8A84B] text-[#4A3B22] hover:text-[#855B09] bg-white text-xs font-semibold flex items-center justify-center gap-1 transition-all cursor-pointer"
-                            >
-                              <span>View Details</span>
-                              <ArrowRight className="w-3 h-3" />
+                              <Share2 className="w-3.5 h-3.5" />
+                              <span>Share</span>
                             </button>
                           </div>
                         </div>
@@ -849,6 +857,44 @@ This official receipt is eligible for charitable tax deduction.`;
                     );
                   })}
                 </div>
+
+                {/* ══ BOTTOM PROMO BANNER (MATCHING DESIGN) ══ */}
+                <div className="mt-12 rounded-3xl border border-white/10 bg-gradient-to-r from-[#1E1710] via-[#161A17] to-[#121614] p-6 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-8 shadow-2xl">
+                  <div className="flex items-center gap-6">
+                    <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shrink-0 border border-white/10 shadow-lg hidden sm:block">
+                      <img
+                        src="/assets/images/sermon_prayer_candle.jpg"
+                        alt="Sacred blessing"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                    </div>
+                    <div>
+                      <h3 className="font-serif text-2xl sm:text-3xl font-black text-[#FAF8F3]">
+                        {language === 'am' ? 'ስጦታዎ ለዘላለም ይኖራል።' : 'Your gift changes eternity.'}
+                      </h3>
+                      <p className="mt-2 text-xs sm:text-sm text-stone-300 max-w-lg leading-relaxed">
+                        {language === 'am'
+                          ? 'እያንዳንዱ የቸርነት ተግባር እምነትን ያጸናል፣ ተስፋን ያድሳል፣ ለተቸገሩትም ብርሃንን ያመጣል።'
+                          : 'Every act of generosity builds faith, restores hope, and brings light to those in need.'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => openDonationModal('Memorial Church Campaign', 2000)}
+                    className="btn-gold px-6 py-3.5 rounded-2xl text-xs font-bold inline-flex items-center gap-2 shadow-xl shrink-0 cursor-pointer hover:scale-105 transition-transform"
+                  >
+                    <span>📋 {language === 'am' ? 'የራስዎን ዘመቻ ይጀምሩ' : 'Create Your Campaign'}</span>
+                  </button>
+                </div>
+
+                {/* Toast Notification */}
+                {shareToast && (
+                  <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-[#06382D] text-white px-4 py-3 rounded-2xl shadow-2xl border border-[#C8A84B] animate-fadeIn">
+                    <Check className="w-4 h-4 text-[#E5C158]" />
+                    <span className="text-xs font-bold">{shareToast}</span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1077,14 +1123,40 @@ This official receipt is eligible for charitable tax deduction.`;
           VIEW E: INDIVIDUAL CAMPAIGN PAGE (/give/campaigns/[slug])
       ─────────────────────────────────────────────────────────── */}
       {currentSection === 'campaign_detail' && currentCampaign && (
-        <div className="container mx-auto px-4 pt-28 pb-16 space-y-8 animate-fadeIn max-w-7xl">
-          {/* Back button */}
-          <button
-            onClick={() => setCurrentSection('hub')}
-            className="text-xs font-bold text-[#855B09] hover:underline flex items-center gap-1.5 cursor-pointer"
-          >
-            ← Back to Giving Hub
-          </button>
+        <div className="w-full min-h-screen bg-[#FBF9F4] pt-[88px] sm:pt-[104px] md:pt-[116px] pb-20 animate-fadeIn">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+            {/* Top Return Breadcrumb Navigation Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E6DFD1]">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setCurrentSection('causes')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#855B09] border border-[#E6DFD1] hover:bg-stone-50 hover:text-[#5C3E06] transition shadow-sm cursor-pointer"
+                >
+                  <ArrowRight className="w-3.5 h-3.5 rotate-180" />
+                  <span>{language === 'am' ? 'ወደ ዘመቻዎች ዝርዝር' : 'Back to Campaigns'}</span>
+                </button>
+                <button
+                  onClick={() => setCurrentSection('hub')}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-500 hover:text-[#855B09] transition cursor-pointer"
+                >
+                  <span>{language === 'am' ? 'ዋና ማዕከል' : 'Giving Hub'}</span>
+                </button>
+                <span className="text-stone-300">/</span>
+                <span className="text-xs font-bold text-stone-700 truncate max-w-xs sm:max-w-md">
+                  {currentCampaign.titleEnglish}
+                </span>
+              </div>
+
+              {/* Share Campaign Action */}
+              <button
+                onClick={() => handleShare(currentCampaign)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#855B09] bg-white border border-[#E6DFD1] px-3.5 py-2 rounded-xl hover:bg-stone-50 shadow-sm transition cursor-pointer"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share Campaign</span>
+              </button>
+            </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left Col (8 cols) - Story, Updates, Budget */}
@@ -1234,6 +1306,7 @@ This official receipt is eligible for charitable tax deduction.`;
               </div>
             </div>
           </div>
+          </div>
         </div>
       )}
 
@@ -1241,14 +1314,15 @@ This official receipt is eligible for charitable tax deduction.`;
           VIEW H: DONOR ACCOUNT PORTAL (/give/account)
       ─────────────────────────────────────────────────────────── */}
       {currentSection === 'account' && (
-        <div className="container mx-auto px-4 pt-28 pb-16 space-y-6 animate-fadeIn max-w-7xl">
+        <div className="container mx-auto px-4 pt-[88px] sm:pt-[104px] pb-16 space-y-6 animate-fadeIn max-w-7xl">
           {/* Top Return Button */}
-          <div className="flex items-center justify-between pb-2 border-b border-[#E6DFD1]">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E6DFD1]">
             <button
               onClick={() => setCurrentSection('hub')}
-              className="text-xs font-bold text-[#855B09] hover:underline flex items-center gap-1.5 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-1.5 text-xs font-bold text-[#855B09] border border-[#E6DFD1] hover:bg-stone-50 transition shadow-sm cursor-pointer"
             >
-              ← Back to Giving Hub
+              <ArrowRight className="w-3.5 h-3.5 rotate-180" />
+              <span>Back to Giving Hub</span>
             </button>
             <span className="badge-gold text-[10px] uppercase font-bold tracking-wider">
               EOTC Official Faithful Portal

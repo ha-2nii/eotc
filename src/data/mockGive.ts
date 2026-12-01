@@ -15,6 +15,20 @@ export interface BudgetBreakdownItem {
   amountETB: number;
 }
 
+export type CampaignCategory =
+  | 'For You'
+  | 'Heritage'
+  | 'Education'
+  | 'Relief'
+  | 'Community'
+  | 'Worship'
+  | 'Youth'
+  | 'Monasteries'
+  | 'Heritage Restoration'
+  | 'Education & Archive'
+  | 'Community Support'
+  | 'Humanitarian Relief';
+
 export interface Campaign {
   id: string;
   slug: string;
@@ -24,8 +38,13 @@ export interface Campaign {
   raisedAmountETB: number;
   donorsCount: number;
   daysRemaining: number;
-  category: 'Heritage Restoration' | 'Education & Archive' | 'Community Support' | 'Humanitarian Relief';
+  category: CampaignCategory;
+  categoryBadge?: string;
+  badgeBgColor?: string;
+  accentColor?: string;
   image: string;
+  videoUrl?: string;
+  videoDuration?: string;
   description: string;
   longDescriptionEn: string;
   longDescriptionAm: string;
@@ -91,158 +110,318 @@ export interface RecurringPledge {
   status: 'Active' | 'Paused';
 }
 
-/* ── Active Campaigns ────────────────────────────────────────── */
+/* ── Active Video Campaigns (Matching Design) ────────────────────────────────── */
 export const MOCK_CAMPAIGNS: Campaign[] = [
   {
     id: 'c-1',
     slug: 'lalibela-restoration-2026',
-    titleAmharic: 'የላሊበላ አብያተ ክርስቲያናት ጥገናና እንክብካቤ',
-    titleEnglish: 'Lalibela Rock-Hewn Churches Emergency Preservation Fund',
-    targetAmountETB: 50000000,
-    raisedAmountETB: 38450000,
-    donorsCount: 5420,
+    titleAmharic: 'የላሊበላ ውቅር አብያተ ክርስቲያናት ጥበቃ',
+    titleEnglish: "Preserving Lalibela's Ancient Churches",
+    targetAmountETB: 5000000,
+    raisedAmountETB: 2450000,
+    donorsCount: 4210,
     daysRemaining: 34,
-    category: 'Heritage Restoration',
-    image: 'https://images.unsplash.com/photo-1548625361-1858548972b2?auto=format&fit=crop&q=80&w=1000',
-    description: 'Preserving the 12th-century UNESCO World Heritage rock-hewn holy churches of Saint Lalibela against weathering, geological micro-fractures, and rain erosion.',
+    category: 'Heritage',
+    categoryBadge: 'HERITAGE',
+    badgeBgColor: 'bg-[#855B09] text-[#FFDF80]',
+    accentColor: '#C8A84B',
+    videoDuration: '0:28',
+    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-candles-in-a-church-in-the-dark-42410-large.mp4',
+    image: '/assets/images/lalibela_monastery.png',
+    description: 'Preserving the 12th-century UNESCO World Heritage rock-hewn holy churches against weathering, micro-fractures, and rainfall.',
     longDescriptionEn:
-      'The eleven monolithic rock-hewn churches of Roha (Lalibela), carved in the 12th century under King Lalibela, are an irreplaceable treasure of the Ethiopian Orthodox Tewahedo Church and all humanity. This Holy Synod emergency fund finances non-invasive geological reinforcement, drainage diversion, restoration of centuries-old fresco pigments in Biete Mariam, and eco-friendly protective shelters designed in consultation with world heritage structural engineers.',
+      'The monolithic rock-hewn churches of Lalibela carved in the 12th century are an irreplaceable treasure of the Ethiopian Orthodox Tewahedo Church. This project finances structural engineering, drainage diversion, and protective shelters.',
     longDescriptionAm:
-      'በ፲፪ኛው መቶ ክፍለ ዘመን በቅዱስ ላሊበላ የታነጹት ዐሥራ አንዱ አብያተ ክርስቲያናት በዝናብና በከባቢ አየር ለውጥ ሳቢያ ጉዳት እንዳይደርስባቸው የሚደረግ የድንገተኛ ጥበቃ ፕሮጀክት። ይህ ፈንድ የዓለት ጥገና፣ የፍሳሽ ማስወገጃ፣ እንዲሁም የቤተ ማርያም ጥንታዊ ሥዕላት ዕድሳትን ያካትታል።',
+      'በ፲፪ኛው መቶ ክፍለ ዘመን በቅዱስ ላሊበላ የታነጹት ዐሥራ አንዱ አብያተ ክርስቲያናት በዝናብና በአየር ንብረት ለውጥ ሳቢያ ጉዳት እንዳይደርስባቸው የሚደረግ የጥበቃ ፕሮጀክት።',
     organizer: 'Holy Synod Heritage Protection Department & Lalibela Diocese',
     leadBishop: 'His Grace Abune Ermias, Archbishop of North Wollo & Lalibela',
     updates: [
       {
         date: 'Aug 10, 2026',
         ethiopianDate: 'ነሐሴ ፬, ፳፻፲፰ ዓ.ም',
-        title: 'Completion of Phase 1 Drainage Network around Biete Medhane Alem',
-        body: 'Subterranean water channels have been successfully reinforced, redirecting rainwater away from the foundation monoliths.',
-      },
-      {
-        date: 'Jul 22, 2026',
-        ethiopianDate: 'ሐምሌ ፲፭, ፳፻፲፰ ዓ.ም',
-        title: 'Arrival of Specialized Laser Cleaning Equipment',
-        body: 'Non-invasive conservation tools blessed by the Patriarchate have arrived in Lalibela for delicate basalt preservation.',
+        title: 'Completion of Drainage Network around Biete Medhane Alem',
+        body: 'Subterranean water channels have been successfully reinforced, redirecting rainwater away from monoliths.',
       },
     ],
     budgetBreakdown: [
-      { category: 'Structural Rock Engineering & Drainage', percentage: 45, amountETB: 22500000 },
-      { category: 'Fresco & Iconography Restoration', percentage: 25, amountETB: 12500000 },
-      { category: 'Ecological Protective Shelters', percentage: 20, amountETB: 10000000 },
-      { category: 'Local Clergy & Conservator Training', percentage: 10, amountETB: 5000000 },
+      { category: 'Structural Rock Engineering', percentage: 50, amountETB: 2500000 },
+      { category: 'Drainage & Conservation', percentage: 50, amountETB: 2500000 },
     ],
     bankAccounts: [
       { bank: 'Commercial Bank of Ethiopia (CBE)', account: '100023458921', branch: 'Patriarchate Branch' },
-      { bank: 'Bank of Abyssinia', account: '8849201948', branch: 'Lalibela Branch' },
-      { bank: 'Awash Bank', account: '0132049281', branch: 'Main Branch' },
     ],
   },
   {
     id: 'c-2',
-    slug: 'zema-heritage-digitization',
-    titleAmharic: 'የቅዱስ ያሬድ ዜማና የብራና መጻሕፍት የዲጂታል ጥበቃ',
-    titleEnglish: 'Saint Yared Manuscripts & Zema Audio Digitization Archive',
-    targetAmountETB: 20000000,
-    raisedAmountETB: 16800000,
-    donorsCount: 2950,
-    daysRemaining: 18,
-    category: 'Education & Archive',
-    image: 'https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&q=80&w=1000',
-    description: 'Scanning ancient Ge’ez parchment manuscripts and recording veteran master Debteras in high-resolution audio for global open access.',
+    slug: 'building-children-future',
+    titleAmharic: 'ለህፃናት ብሩህ ተስፋን መገንባት',
+    titleEnglish: 'Building a Brighter Future for Our Children',
+    targetAmountETB: 3000000,
+    raisedAmountETB: 1780000,
+    donorsCount: 3120,
+    daysRemaining: 28,
+    category: 'Education',
+    categoryBadge: 'EDUCATION',
+    badgeBgColor: 'bg-[#1E4D2B] text-[#A3E635]',
+    accentColor: '#22C55E',
+    videoDuration: '0:32',
+    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-little-girl-studying-in-a-library-41584-large.mp4',
+    image: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&q=80&w=800',
+    description: 'Providing parish school supplies, nutritious school meals, and spiritual education to vulnerable children across dioceses.',
     longDescriptionEn:
-      'The sacred musical notations (Seraye) and manuscript illuminations created by Saint Yared in the 6th century represent the world’s oldest living notation system. This initiative sends mobile digital conservation units to remote monasteries across Tigray, Gondar, Gojjam, and Wollo to scan endangered Ge’ez vellum folios and record master chanters (Merigetas) before their unwritten oral heritage is lost.',
+      'Empowering parish elementary schools and Sunday schools with textbooks, desk furniture, meal support, and qualified teachers to give rural youth a flourishing future rooted in Christian virtue and academic excellence.',
     longDescriptionAm:
-      'የቅዱስ ያሬድ ያሬዳዊ ዜማና በብራና የተጻፉ ጥንታዊ የቤተ ክርስቲያን መጻሕፍትን በዘመናዊ ቴክኖሎጂ ቀርፆ ለትውልድ ማስተላለፍ። በገዳማት የሚገኙ ብርቅዬ መጻሕፍት ዲጂታላይዝ ይደረጋሉ።',
-    organizer: 'Holy Trinity Theological University & Zema Research Center',
-    leadBishop: 'His Eminence Abune Mathias I, Patriarch of Ethiopia',
+      'በገጠርና በከተሞች ለሚገኙ የአብነትና የሰንበት ትምህርት ቤት ህፃናት የመማሪያ ቁሳቁስና የምግብ ዋስትና የሚያቀርብ ፕሮጀክት።',
+    organizer: 'EOTC Sunday School & Youth Development Commission',
+    leadBishop: 'His Grace Abune Sawiros, Archbishop of Youth & Sunday Schools',
     updates: [
       {
-        date: 'Aug 02, 2026',
-        ethiopianDate: 'ሐምሌ ፳፮, ፳፻፲፰ ዓ.ም',
-        title: 'Over 1,200 Parchment Volumes Digitized in Lake Tana Monasteries',
-        body: 'High-definition 120-megapixel scans of 14th-century Senkesar and Digua completed at Daga Estifanos.',
+        date: 'Aug 01, 2026',
+        ethiopianDate: 'ሐምሌ ፳፭, ፳፻፲፰ ዓ.ም',
+        title: 'Over 2,400 Student Kits Distributed',
+        body: 'Exercise books, pens, and school uniforms were handed out in three rural deaneries.',
       },
     ],
     budgetBreakdown: [
-      { category: 'Mobile Scanner & Sensor Hardware', percentage: 40, amountETB: 8000000 },
-      { category: 'Studio Audio Field Recordings', percentage: 30, amountETB: 6000000 },
-      { category: 'Cloud Server Infrastructure & Open Web Portal', percentage: 20, amountETB: 4000000 },
-      { category: 'Stipends for Monastic Scribes & Elders', percentage: 10, amountETB: 2000000 },
+      { category: 'Textbooks & Educational Supplies', percentage: 60, amountETB: 1800000 },
+      { category: 'Nutritional Meal Support', percentage: 40, amountETB: 1200000 },
     ],
     bankAccounts: [
-      { bank: 'Commercial Bank of Ethiopia (CBE)', account: '100055492102', branch: 'Holy Trinity Branch' },
-      { bank: 'Telebirr SuperApp', account: '0911002244', branch: 'EOTC Treasury' },
+      { bank: 'Commercial Bank of Ethiopia (CBE)', account: '100055492102', branch: 'Patriarchate Branch' },
     ],
   },
   {
     id: 'c-3',
-    slug: 'rural-church-construction',
-    titleAmharic: 'የገጠር አብያተ ክርስቲያናት ሕንፃ ማቋቋሚያና የንጹሕ ውኃ ፕሮጀክት',
-    titleEnglish: 'Rural Village Church Building & Clean Well Water Project',
-    targetAmountETB: 35000000,
-    raisedAmountETB: 24900000,
-    donorsCount: 4100,
-    daysRemaining: 52,
-    category: 'Community Support',
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=1000',
-    description: 'Building parish sanctuaries, solar power arrays, and clean water wells for underserved rural Orthodox communities across Ethiopia.',
+    slug: 'emergency-flood-relief',
+    titleAmharic: 'ለጎርፍ አደጋ ተጎጂዎች ድንገተኛ ዕርዳታ',
+    titleEnglish: 'Emergency Aid for Flood Victims',
+    targetAmountETB: 2000000,
+    raisedAmountETB: 950000,
+    donorsCount: 1650,
+    daysRemaining: 14,
+    category: 'Relief',
+    categoryBadge: 'RELIEF',
+    badgeBgColor: 'bg-[#1E3A8A] text-[#93C5FD]',
+    accentColor: '#3B82F6',
+    videoDuration: '0:26',
+    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-a-rural-landscape-with-a-river-42354-large.mp4',
+    image: 'https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?auto=format&fit=crop&q=80&w=800',
+    description: 'Delivering urgent food supplies, emergency blankets, temporary shelter, and sanitation kits for flood-displaced communities.',
     longDescriptionEn:
-      'In dozens of remote dioceses, faithful Christians travel up to 20 kilometers on foot to attend Sunday Kidase. This initiative constructs durable stone and brick parish churches with solar lighting for evening services and drills clean deep-well water points that serve the entire surrounding community regardless of background.',
+      'Following flash floods affecting multiple dioceses, the Church emergency relief taskforce mobilizes immediate food baskets, clean drinking water, waterproof sheeting, and medical aid to displaced families.',
     longDescriptionAm:
-      'በርቀት በሚገኙ የገጠር ቀበሌዎች የሚኖሩ ምዕመናን በአቅራቢያቸው ቤተ መቅደስ እንዲኖራቸውና የንጹሕ መጠጥ ውኃ ጉድጓዶች እንዲቆፈሩ የሚደረግ ሁለንተናዊ የልማት ፕሮጀክት።',
-    organizer: 'EOTC Development & Inter-Church Aid Commission (DICAC)',
-    leadBishop: 'His Grace Abune Samuel, Archbishop of Development & Aid',
+      'በድንገተኛ የጎርፍ አደጋ የተፈናቀሉ ወገኖችን ለመደገፍ ምግብ፣ አልባሳት፣ ድንኳኖችና የሕክምና ቁሳቁሶችን የሚያቀርብ ፈንድ።',
+    organizer: 'DICAC — Relief & Humanitarian Department',
+    leadBishop: 'His Grace Abune Samuel, Archbishop of Aid & Humanitarian Services',
     updates: [
       {
-        date: 'Jul 30, 2026',
-        ethiopianDate: 'ሐምሌ ፳፫, ፳፻፲፰ ዓ.ም',
-        title: '8 Deep-Well Water Pumps Inaugurated in South Omo & Afar Dioceses',
-        body: 'Clean water is now flowing to over 24,000 villagers alongside newly blessed parish chapel foundations.',
+        date: 'Jul 28, 2026',
+        ethiopianDate: 'ሐምሌ ፳፩, ፳፻፲፰ ዓ.ም',
+        title: 'Emergency Rations Dispatched to 1,200 Families',
+        body: 'Grain, edible oil, and water purification tablets delivered via local parish distribution centers.',
       },
     ],
     budgetBreakdown: [
-      { category: 'Sanctuary Construction & Roofing', percentage: 50, amountETB: 17500000 },
-      { category: 'Deep-Well Water Drilling & Solar Pumps', percentage: 35, amountETB: 12250000 },
-      { category: 'Liturgical Vessels & Church Vestments', percentage: 15, amountETB: 5250000 },
+      { category: 'Emergency Rations & Water', percentage: 70, amountETB: 1400000 },
+      { category: 'Shelter Kits & Blankets', percentage: 30, amountETB: 600000 },
     ],
     bankAccounts: [
       { bank: 'Commercial Bank of Ethiopia (CBE)', account: '100038920194', branch: 'DICAC Main Branch' },
-      { bank: 'Dashen Bank', account: '5592019482', branch: 'Addis Ababa Branch' },
     ],
   },
   {
     id: 'c-4',
-    slug: 'clergy-widows-orphans-relief',
-    titleAmharic: 'የካህናትና የገዳማውያን ድጋፍና የጤና መድን ፈንድ',
-    titleEnglish: 'Elderly Clergy Pension & Monastic Healthcare Fund',
-    targetAmountETB: 25000000,
-    raisedAmountETB: 19100000,
-    donorsCount: 3820,
-    daysRemaining: 40,
-    category: 'Humanitarian Relief',
-    image: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&q=80&w=1000',
-    description: 'Providing monthly living stipends, emergency medical coverage, and eye care for retired priests, deacons, debteras, and monastic elders.',
+    slug: 'support-choir-worship',
+    titleAmharic: 'የሰንበት ት/ቤት መዘምራንና አምልኮ ድጋፍ',
+    titleEnglish: 'Support Church Choir & Worship',
+    targetAmountETB: 1500000,
+    raisedAmountETB: 780000,
+    donorsCount: 1980,
+    daysRemaining: 21,
+    category: 'Worship',
+    categoryBadge: 'WORSHIP',
+    badgeBgColor: 'bg-[#581C87] text-[#E9D5FF]',
+    accentColor: '#A855F7',
+    videoDuration: '0:30',
+    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-candles-burning-in-the-dark-42364-large.mp4',
+    image: '/assets/images/holy_trinity_interior.jpg',
+    description: 'Equipping choir ministries with traditional musical instruments (Begena, Kebero, Tsenatsil) and sacred robes.',
     longDescriptionEn:
-      'Thousands of dedicated priests, deacons, and choir masters who served the Church faithfully for fifty or sixty years in rural parsonages now face illness and poverty in their old age. This endowed pension fund guarantees dignified medical care, prescription medicine, cataract surgeries, and basic nutritional stipends.',
+      'Sustaining traditional liturgical chanting and liturgical music training across cathedrals and rural parish choirs by providing handmade church drums (Kebero), sistrums (Tsenatsil), Begena lyres, and festive vestments.',
     longDescriptionAm:
-      'ለአረጋውያን ካህናት፣ ዲያቆናትና መምህራነ ዜማ የሕክምና፣ የዓይን ቀዶ ሕክምናና የወርሃዊ የኑሮ ድጎማ የሚያቀርብ ቅዱስ ሲኖዶሳዊ የእርዳታ ፈንድ።',
-    organizer: 'Holy Synod Clergy Welfare & Social Services Department',
-    leadBishop: 'His Grace Abune Melchizedek, Archbishop of Synod Administration',
+      'የሰንበት ት/ቤት መዘምራን የያሬዳዊ ዜማ መሣሪያዎችን (ከበሮ፣ ጸናጽል፣ በገና) እና የደንብ ልብሶችን እንዲያሟሉ የሚያግዝ ፕሮጀክት።',
+    organizer: 'Holy Synod Zema & Liturgy Council',
+    leadBishop: 'His Grace Abune Gabriel, Archbishop of Sacred Music & Liturgy',
     updates: [
       {
-        date: 'Aug 05, 2026',
-        ethiopianDate: 'ሐምሌ ፳፱, ፳፻፲፰ ዓ.ም',
-        title: '350 Free Cataract Surgeries Performed in Bahir Dar Diocese',
-        body: 'Elderly church chanters regained their sight to read sacred liturgical manuscripts through donor generosity.',
+        date: 'Aug 04, 2026',
+        ethiopianDate: 'ሐምሌ ፳፰, ፳፻፲፰ ዓ.ም',
+        title: '300 Traditional Kebero & Tsenatsil Delivered to Parishes',
+        body: 'Handcrafted church instruments consecrated and delivered to 45 rural parish choirs.',
       },
     ],
     budgetBreakdown: [
-      { category: 'Direct Healthcare & Prescription Coverage', percentage: 55, amountETB: 13750000 },
-      { category: 'Monthly Retirement Living Stipends', percentage: 35, amountETB: 8750000 },
-      { category: 'Emergency Housing & Mobility Aids', percentage: 10, amountETB: 2500000 },
+      { category: 'Traditional Instruments & Fabrication', percentage: 65, amountETB: 975000 },
+      { category: 'Choir Robes & Liturgical Vestments', percentage: 35, amountETB: 525000 },
     ],
     bankAccounts: [
       { bank: 'Commercial Bank of Ethiopia (CBE)', account: '100099482012', branch: 'Synod Branch' },
+    ],
+  },
+  {
+    id: 'c-5',
+    slug: 'restoring-holy-monasteries',
+    titleAmharic: 'ቅዱሳን ገዳማትን ማደስና መንከባከብ',
+    titleEnglish: 'Restoring Our Holy Monasteries',
+    targetAmountETB: 6000000,
+    raisedAmountETB: 3250000,
+    donorsCount: 4610,
+    daysRemaining: 45,
+    category: 'Monasteries',
+    categoryBadge: 'MONASTERIES',
+    badgeBgColor: 'bg-[#855B09] text-[#FEF08A]',
+    accentColor: '#EAB308',
+    videoDuration: '0:31',
+    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-mountain-landscape-with-dense-mist-42362-large.mp4',
+    image: '/assets/images/debre_damo.jpg',
+    description: 'Renovating historic monastic hermitages, sacred water wells, and solar electricity for ancient monastic communities.',
+    longDescriptionEn:
+      'Historic mountain and island monasteries have sheltered Orthodox Christian prayer for over fifteen centuries. This campaign repairs crumbling cells, secures clean mountain springs, and installs solar lighting so monks and hermits can live safely.',
+    longDescriptionAm:
+      'ከዘመናት በፊት የተመሠረቱ ጥንታውያን ገዳማትን ሕንፃ፣ የውኃ አቅርቦትና የብራና ማከማቻ ማደስና መንከባከብ።',
+    organizer: 'Monastic Affairs Board of the Holy Synod',
+    leadBishop: 'His Grace Abune Lukas, Archbishop of Monastic Heritage',
+    updates: [
+      {
+        date: 'Jul 15, 2026',
+        ethiopianDate: 'ሐምሌ ፰, ፳፻፲፰ ዓ.ም',
+        title: 'Solar Installation Completed in 3 Mountain Hermitages',
+        body: 'Clean solar lighting installed in prayer cells and night vigil sanctuaries.',
+      },
+    ],
+    budgetBreakdown: [
+      { category: 'Monastic Cell Restoration', percentage: 50, amountETB: 3000000 },
+      { category: 'Water Well & Solar Arrays', percentage: 50, amountETB: 3000000 },
+    ],
+    bankAccounts: [
+      { bank: 'Commercial Bank of Ethiopia (CBE)', account: '100023458921', branch: 'Patriarchate Branch' },
+    ],
+  },
+  {
+    id: 'c-6',
+    slug: 'conserving-sacred-manuscripts',
+    titleAmharic: 'ቅዱሳት ብራናዎችና ሥዕላትን መጠበቅ',
+    titleEnglish: 'Conserving Sacred Manuscripts & Icons',
+    targetAmountETB: 2500000,
+    raisedAmountETB: 1120000,
+    donorsCount: 2190,
+    daysRemaining: 19,
+    category: 'Heritage',
+    categoryBadge: 'HERITAGE',
+    badgeBgColor: 'bg-[#855B09] text-[#FDE68A]',
+    accentColor: '#F59E0B',
+    videoDuration: '0:25',
+    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-flame-of-a-candle-in-the-dark-42411-large.mp4',
+    image: '/assets/images/liturgical_manuscript_featured.jpg',
+    description: 'Microfilm and high-definition digitization of endangered centuries-old parchment Gospels, Senkesar, and miraculous icons.',
+    longDescriptionEn:
+      'Archival conservation of fragile Ge’ez manuscripts and wooden panel icons dating back to the Solomonic and Zagwe dynasties. Mobile preservation teams treat humidity damage and store digital replicas in patriarchal archives.',
+    longDescriptionAm:
+      'በገዳማትና አድባራት የሚገኙ ጥንታዊ የብራና መጻሕፍትን፣ ወንጌሎችንና ሥዕላትን በልዩ ጥበቃ ማከም፣ ዲጂታል ማድረግና ማቆየት።',
+    organizer: 'National Church Archive & Manuscript Conservation Institute',
+    leadBishop: 'His Holiness Patriarch Mathias I, Patriarchate See',
+    updates: [
+      {
+        date: 'Aug 08, 2026',
+        ethiopianDate: 'ነሐሴ ፪, ፳፻፲፰ ዓ.ም',
+        title: '520 Rare Parchment Pages Restored',
+        body: 'Acidity reduction and binding repair completed on a 15th-century Miracles of Mary (Ta’amire Maryam) volume.',
+      },
+    ],
+    budgetBreakdown: [
+      { category: 'Specialized Chemical & Parchment Repair', percentage: 55, amountETB: 1375000 },
+      { category: 'Archival Vault Storage & Digitization', percentage: 45, amountETB: 1125000 },
+    ],
+    bankAccounts: [
+      { bank: 'Commercial Bank of Ethiopia (CBE)', account: '100055492102', branch: 'Holy Trinity Branch' },
+    ],
+  },
+  {
+    id: 'c-7',
+    slug: 'youth-discipleship-mentorship',
+    titleAmharic: 'የወጣቶች መንፈሳዊ ሥልጠናና አብሮነት',
+    titleEnglish: 'Youth Discipleship & Mentorship',
+    targetAmountETB: 1200000,
+    raisedAmountETB: 560000,
+    donorsCount: 1420,
+    daysRemaining: 29,
+    category: 'Youth',
+    categoryBadge: 'YOUTH',
+    badgeBgColor: 'bg-[#115E59] text-[#99F6E4]',
+    accentColor: '#14B8A6',
+    videoDuration: '0:29',
+    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-man-writing-on-a-paper-42417-large.mp4',
+    image: '/assets/images/news_youth_conference.png',
+    description: 'Mentoring young university scholars and high school disciples in Orthodox Christian apologetics, ethics, and community leadership.',
+    longDescriptionEn:
+      'Hosting weekend spiritual retreat conferences, theological workshops, and moral mentorship seminars for hundreds of high school and university students to foster grounded Orthodox leadership.',
+    longDescriptionAm:
+      'ለዩኒቨርሲቲና ሁለተኛ ደረጃ ተማሪዎች መንፈሳዊ ጉባኤያት፣ የነገረ መለኮትና የሥነ ምግባር ሥልጠናዎችን ማዘጋጀት።',
+    organizer: 'National Orthodox University Students Fellowship',
+    leadBishop: 'His Grace Abune Sawiros, Archbishop of Sunday Schools',
+    updates: [
+      {
+        date: 'Jul 20, 2026',
+        ethiopianDate: 'ሐምሌ ፲፫, ፳፻፲፰ ዓ.ም',
+        title: 'National Youth Retreat Held in Debre Libanos',
+        body: 'Over 800 young scholars participated in three days of prayer, lecture series, and fellowship.',
+      },
+    ],
+    budgetBreakdown: [
+      { category: 'Conference Facilities & Materials', percentage: 60, amountETB: 720000 },
+      { category: 'Speaker Lodging & Travel Grants', percentage: 40, amountETB: 480000 },
+    ],
+    bankAccounts: [
+      { bank: 'Commercial Bank of Ethiopia (CBE)', account: '100099482012', branch: 'Synod Branch' },
+    ],
+  },
+  {
+    id: 'c-8',
+    slug: 'clean-water-rural-communities',
+    titleAmharic: 'ለንጹሕ ውኃ አቅርቦት በገጠር አህጉረ ስብከት',
+    titleEnglish: 'Clean Water for Rural Communities',
+    targetAmountETB: 3000000,
+    raisedAmountETB: 1650000,
+    donorsCount: 2910,
+    daysRemaining: 27,
+    category: 'Community',
+    categoryBadge: 'COMMUNITY',
+    badgeBgColor: 'bg-[#7C2D12] text-[#FED7AA]',
+    accentColor: '#F97316',
+    videoDuration: '0:27',
+    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-clear-water-running-from-a-fountain-42352-large.mp4',
+    image: 'https://images.unsplash.com/photo-1541888946425-d0fbb186f5f7?auto=format&fit=crop&q=80&w=800',
+    description: 'Drilling deep-well borehole water points and solar pumps adjacent to rural parish churches to serve whole villages.',
+    longDescriptionEn:
+      'Providing safe drinking water reduces waterborne disease and saves mothers and children from trekking hours daily. Parish boreholes provide clean water freely to thousands of village families.',
+    longDescriptionAm:
+      'በገጠር አብያተ ክርስቲያናት አቅራቢያ ንጹሕ የውኃ ጉድጓዶችን በመቆፈር ለአካባቢው ማኅበረሰብ ንጹሕ መጠጥ ውኃ ማቅረብ።',
+    organizer: 'EOTC DICAC Water Development Directorate',
+    leadBishop: 'His Grace Abune Samuel, Archbishop of Development & Aid',
+    updates: [
+      {
+        date: 'Aug 03, 2026',
+        ethiopianDate: 'ሐምሌ ፳፯, ፳፻፲፰ ዓ.ም',
+        title: 'Two Boreholes Completed in Borena Zone',
+        body: 'Clean subterranean spring water successfully tapped, serving 6,500 pastoralist villagers.',
+      },
+    ],
+    budgetBreakdown: [
+      { category: 'Deep Well Drilling & Casing', percentage: 70, amountETB: 2100000 },
+      { category: 'Solar Pump & Distribution Kiosks', percentage: 30, amountETB: 900000 },
+    ],
+    bankAccounts: [
+      { bank: 'Commercial Bank of Ethiopia (CBE)', account: '100038920194', branch: 'DICAC Main Branch' },
     ],
   },
 ];

@@ -17,7 +17,8 @@ import {
   Church,
   Sparkles,
   ChevronRight,
-  Shield
+  Shield,
+  Network
 } from 'lucide-react';
 
 /* ── EOTC Official Emblem ──────────────────────────────── */
@@ -183,6 +184,7 @@ export const Header: React.FC = () => {
         { id: 'news/newsletter', labelEn: 'Weekly Newsletter', labelAm: 'ሳምንታዊ ዜና መጽሔት' }
       ]
     },
+    { id: 'hirarchy', labelEn: 'Hierarchy', labelAm: 'መዋቅር', icon: Network },
   ];
 
   const langLabel =
